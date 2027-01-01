@@ -176,13 +176,14 @@
       <!-- 菜品管理 -->
       <div class="card" style="margin-bottom:14px;">
         <div style="font-weight:700; margin-bottom:10px;">菜品管理（规格/选项用逗号隔开，如：大,中,小 或 辣,不辣）</div>
+        <datalist id="catOptions">
+          <option value="主食"></option>
+          <option value="小吃"></option>
+          <option value="饮料"></option>
+        </datalist>
         <form id="addDishForm" class="form-grid">
           <input id="dishName" placeholder="菜品名称 *" required />
-          <select id="dishCat">
-            <option value="主食">主食</option>
-            <option value="小吃">小吃</option>
-            <option value="饮料">饮料</option>
-          </select>
+          <input id="dishCat" list="catOptions" placeholder="分类 * (如：主食)" required />
           <input id="dishPrice" type="number" step="0.01" min="0" placeholder="价格 *" required />
           <input id="dishOptions" placeholder="规格/选项 (逗号隔开)" />
           <input id="dishNote" placeholder="菜品备注 (如：微辣)" />
@@ -253,11 +254,7 @@
       <label>菜品名称</label>
       <input id="editDishName" placeholder="菜品名称" />
       <label>分类</label>
-      <select id="editDishCat">
-        <option value="主食">主食</option>
-        <option value="小吃">小吃</option>
-        <option value="饮料">饮料</option>
-      </select>
+      <input id="editDishCat" list="catOptions" placeholder="如：主食、小吃、甜品" />
       <label>价格 (RM)</label>
       <input id="editDishPrice" type="number" step="0.01" min="0" />
       <label>规格/选项（逗号隔开）</label>
@@ -415,6 +412,7 @@
 
     menuRef.on("value", (snap) => {
       menuMap = snap.val() || {};
+      renderCatOptions();
       renderMenu();
       renderAdminMenu();
       renderCartSummary();
@@ -431,6 +429,14 @@
 
     function esc(s) {
       return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function renderCatOptions() {
+      const base = ["主食", "小吃", "饮料"];
+      const fromMenu = Object.values(menuMap || {}).map(i => (i?.category || "").trim()).filter(Boolean);
+      const allCats = [...new Set([...base, ...fromMenu])];
+      const dl = document.getElementById("catOptions");
+      if (dl) dl.innerHTML = allCats.map(c => `<option value="${esc(c)}"></option>`).join("");
     }
 
     function switchTab(tab) {
@@ -890,7 +896,7 @@
     async function saveEditDish() {
       if (!editingDishId) return;
       const name = document.getElementById("editDishName").value.trim();
-      const category = document.getElementById("editDishCat").value;
+      const category = document.getElementById("editDishCat").value.trim() || "其他";
       const price = parseFloat(document.getElementById("editDishPrice").value);
       const options = document.getElementById("editDishOptions").value.trim();
       const note = document.getElementById("editDishNote").value.trim();
@@ -908,7 +914,7 @@
     document.getElementById("addDishForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("dishName").value.trim();
-      const category = document.getElementById("dishCat").value;
+      const category = document.getElementById("dishCat").value.trim() || "其他";
       const price = parseFloat(document.getElementById("dishPrice").value);
       const options = document.getElementById("dishOptions").value.trim();
       const note = document.getElementById("dishNote").value.trim();
@@ -916,6 +922,7 @@
       try {
         await menuRef.push({ name, category, price, options, note });
         document.getElementById("dishName").value = "";
+        document.getElementById("dishCat").value = "";
         document.getElementById("dishPrice").value = "";
         document.getElementById("dishOptions").value = "";
         document.getElementById("dishNote").value = "";
