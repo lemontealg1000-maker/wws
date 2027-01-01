@@ -257,9 +257,7 @@
     <div class="modal">
       <h2 style="margin:0 0 12px;">确认订单</h2>
       <div id="cartItemsList" style="margin-bottom:12px;"></div>
-      <input id="tableNo" placeholder="桌号 / 取餐号 (如 12)" />
-      <input id="orderNote" placeholder="整单备注 (如：少冰、不要辣)" />
-      <div style="display:flex; justify-content:space-between; font-weight:700; margin:10px 0 14px;">
+      <div style="display:flex; justify-content:space-between; font-weight:700; margin:12px 0 16px;">
         <span>合计</span><span style="color:var(--accent);">RM <span id="modalTotal">0.00</span></span>
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
@@ -494,13 +492,11 @@
 
     async function submitOrder() {
       if (!isStoreOpen) return alert("当前暂停营业");
-      const tableNo = document.getElementById("tableNo").value.trim();
-      const note = document.getElementById("orderNote").value.trim();
       const { list, total } = getCartInfo();
-      if (!tableNo) return alert("请填写桌号或取餐号");
+      if (!list.length) return;
       const orderNo = "OD" + String(Date.now()).slice(-6);
-      await ordersRef.push({ orderNo, tableNo, note, items: list, total, status: "pending", createdAt: Date.now() });
-      cart = {}; document.getElementById("orderNote").value = "";
+      await ordersRef.push({ orderNo, items: list, total, status: "pending", createdAt: Date.now() });
+      cart = {};
       closeModal("checkoutModal"); renderMenu(); renderCartSummary();
       alert(`下单成功！单号：${orderNo}`);
     }
@@ -517,9 +513,10 @@
         const itemsHtml = (o.items || []).map(i =>
           `${esc(i.name)}${i.option ? ` [${esc(i.option)}]` : ""} × ${i.qty}`
         ).join("、");
+        const tableLabel = o.tableNo ? `桌号：${esc(o.tableNo)} · ` : "";
         return `
           <div class="order-card">
-            <div class="order-head"><div><strong>桌号：${esc(o.tableNo)}</strong> · <span class="muted">${esc(o.orderNo)}</span></div><span class="status-tag ${cls}">${t}</span></div>
+            <div class="order-head"><div><strong>${tableLabel}${esc(o.orderNo)}</strong></div><span class="status-tag ${cls}">${t}</span></div>
             <div style="margin:6px 0;">${itemsHtml}</div>
             ${o.note ? `<div class="muted">备注：${esc(o.note)}</div>` : ""}
             <div style="margin-top:6px; font-weight:700; color:var(--accent);">总计：RM ${Number(o.total||0).toFixed(2)}</div>
