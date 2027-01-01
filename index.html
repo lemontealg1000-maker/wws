@@ -43,7 +43,7 @@
     .qty-ctrl { display: flex; align-items: center; gap: 6px; justify-content: flex-end; flex-shrink: 0; }
     .qty-ctrl button { width: 30px; height: 30px; padding: 0; font-size: 17px; line-height: 1; }
     .qty-input {
-      width: 64px; margin: 0; padding: 4px 6px; text-align: center; font-size: 14px; font-weight: 700;
+      width: 72px; margin: 0; padding: 4px 6px; text-align: center; font-size: 14px; font-weight: 700;
       border-radius: 6px; border: 1px solid var(--line); background: #0d1626; color: var(--text);
     }
     .cart-bar {
@@ -81,6 +81,7 @@
     th { color: var(--muted); font-weight: 600; font-size: 13px; }
     .dish-link { cursor: pointer; color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
     .dish-link:hover { opacity: 0.85; }
+    .neg { color: #f87171; }
     .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 13px; }
     .banner-closed { background: rgba(239,68,68,.18); border: 1px solid rgba(239,68,68,.5); color: #fecaca; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
@@ -214,8 +215,8 @@
       <h2 id="optModalTitle" style="margin:0 0 6px;">选择规格</h2>
       <div id="optModalNote" class="muted"></div>
       <div id="optChips" class="opt-chips"></div>
-      <label>数量（支持小数，如 0.5、1.5）</label>
-      <input id="optQtyInput" type="number" step="any" min="0.01" value="1" />
+      <label>数量（支持负数如 -50、小数如 0.5）</label>
+      <input id="optQtyInput" type="number" step="any" value="1" onkeydown="if(event.key==='Enter')confirmOptAdd()" />
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button onclick="closeModal('optModal')">取消</button>
         <button class="btn-accent" onclick="confirmOptAdd()">加入购物车</button>
@@ -329,10 +330,7 @@
       m5: { name: "拉茶 (Teh Tarik)", category: "饮料", price: 4.50, options: "热,冰,少甜", note: "" }
     };
 
-    function roundQty(n) {
-      return Math.round(n * 10000) / 10000;
-    }
-
+    function roundQty(n) { return Math.round(n * 10000) / 10000; }
     function formatQty(n) {
       const v = roundQty(Number(n) || 0);
       return Number.isInteger(v) ? String(v) : String(v);
@@ -451,8 +449,9 @@
       for (const [k, qty] of Object.entries(cart)) {
         const idx = k.indexOf("||");
         const id = k.slice(0, idx);
-        if (id === dishId && Number(qty) > 0) {
-          list.push({ option: k.slice(idx + 2), qty: Number(qty) });
+        const q = Number(qty);
+        if (id === dishId && Number.isFinite(q) && q !== 0) {
+          list.push({ option: k.slice(idx + 2), qty: q });
         }
       }
       return list;
@@ -481,11 +480,11 @@
 
         let ctrlHtml = "";
         if (!opts.length) {
-          if (q > 0) {
+          if (entries.length > 0) {
             ctrlHtml = `
               <div class="qty-ctrl">
                 <button onclick="chgCart('${item.id}','',-1)">-</button>
-                <input class="qty-input" type="number" step="any" min="0" value="${formatQty(q)}" data-cart-key="${esc(cartKey(item.id,''))}" oninput="previewCartQty('${item.id}','',this.value)" onchange="setCartQty('${item.id}','',this.value)" />
+                <input class="qty-input" type="number" step="any" value="${formatQty(q)}" data-cart-key="${esc(cartKey(item.id,''))}" oninput="previewCartQty('${item.id}','',this.value)" onchange="setCartQty('${item.id}','',this.value)" />
                 <button class="btn-accent" onclick="chgCart('${item.id}','',1)">+</button>
               </div>`;
           } else {
@@ -495,7 +494,7 @@
           const isExp = expandedDishCards.has(item.id) || entries.length > 0;
           ctrlHtml = `
             <div class="qty-ctrl">
-              ${q > 0 ? `<button class="btn-sm" onclick="toggleDishCardExpand('${item.id}')">${isExp ? '收起' : '已选 ' + formatQty(q)}</button>` : ""}
+              ${entries.length > 0 ? `<button class="btn-sm" onclick="toggleDishCardExpand('${item.id}')">${isExp ? '收起' : '已选 ' + formatQty(q)}</button>` : ""}
               <button class="btn-accent" onclick="onAddClick('${item.id}')">+</button>
             </div>`;
         }
@@ -509,7 +508,7 @@
                 <span class="muted">${esc(e.option || "默认")}</span>
                 <div class="qty-ctrl">
                   <button onclick="chgCart('${item.id}','${esc(e.option)}',-1)">-</button>
-                  <input class="qty-input" type="number" step="any" min="0" value="${formatQty(e.qty)}" data-cart-key="${esc(k)}" oninput="previewCartQty('${item.id}','${esc(e.option)}',this.value)" onchange="setCartQty('${item.id}','${esc(e.option)}',this.value)" />
+                  <input class="qty-input" type="number" step="any" value="${formatQty(e.qty)}" data-cart-key="${esc(k)}" oninput="previewCartQty('${item.id}','${esc(e.option)}',this.value)" onchange="setCartQty('${item.id}','${esc(e.option)}',this.value)" />
                   <button class="btn-accent" onclick="chgCart('${item.id}','${esc(e.option)}',1)">+</button>
                 </div>
               </div>`;
@@ -554,6 +553,7 @@
           `<div class="opt-chip ${o === selectedOpt ? 'selected' : ''}" onclick="pickOpt('${esc(o)}')">${esc(o)}</div>`
         ).join("");
         document.getElementById("optModal").classList.add("show");
+        document.getElementById("optQtyInput").focus();
       } else {
         chgCart(id, "", 1);
       }
@@ -568,11 +568,13 @@
 
     function confirmOptAdd() {
       const qty = roundQty(parseFloat(document.getElementById("optQtyInput").value));
-      if (!Number.isFinite(qty) || qty <= 0) return showToast("请输入大于 0 的数量", "err");
+      if (!Number.isFinite(qty) || qty === 0) return showToast("请输入非 0 的数量（如 -50、1）", "err");
       if (pendingDishId) {
         expandedDishCards.add(pendingDishId);
         const k = cartKey(pendingDishId, selectedOpt);
-        cart[k] = roundQty((cart[k] || 0) + qty);
+        const next = roundQty((cart[k] || 0) + qty);
+        if (next === 0) delete cart[k];
+        else cart[k] = next;
         renderMenu();
         renderCartSummary();
       }
@@ -584,7 +586,7 @@
       const n = parseFloat(rawVal);
       if (!Number.isFinite(n)) return;
       const k = cartKey(id, opt);
-      if (n <= 0) delete cart[k];
+      if (n === 0) delete cart[k];
       else cart[k] = roundQty(n);
       renderCartSummary();
       if (document.getElementById("checkoutModal").classList.contains("show")) {
@@ -596,7 +598,7 @@
     function setCartQty(id, opt, rawVal) {
       const n = parseFloat(rawVal);
       const k = cartKey(id, opt);
-      if (!Number.isFinite(n) || n <= 0) delete cart[k];
+      if (!Number.isFinite(n) || n === 0) delete cart[k];
       else cart[k] = roundQty(n);
       renderMenu();
       renderCartSummary();
@@ -606,7 +608,7 @@
     function chgCart(id, opt, delta) {
       const k = cartKey(id, opt);
       const next = roundQty((cart[k] || 0) + delta);
-      if (next <= 0) delete cart[k]; else cart[k] = next;
+      if (next === 0) delete cart[k]; else cart[k] = next;
       renderMenu();
       renderCartSummary();
       if (document.getElementById("checkoutModal").classList.contains("show")) openCheckout();
@@ -616,7 +618,7 @@
       let count = 0, total = 0, list = [];
       for (const [k, qty] of Object.entries(cart)) {
         const q = Number(qty);
-        if (!Number.isFinite(q) || q <= 0) continue;
+        if (!Number.isFinite(q) || q === 0) continue;
         const idx = k.indexOf("||");
         const id = k.slice(0, idx);
         const option = k.slice(idx + 2);
@@ -632,24 +634,27 @@
 
     function renderCartSummary() {
       const { count, total } = getCartInfo();
-      document.getElementById("cartCount").textContent = formatQty(count);
+      const countEl = document.getElementById("cartCount");
+      countEl.textContent = formatQty(count);
+      countEl.className = count < 0 ? "neg" : "";
       document.getElementById("cartTotal").textContent = total.toFixed(2);
     }
 
     function openCheckout() {
       if (!isStoreOpen) return showToast("当前暂停营业", "err");
-      const { count, total, list } = getCartInfo();
-      if (!count) { closeModal("checkoutModal"); return showToast("请先选择菜品", "err"); }
+      const { total, list } = getCartInfo();
+      if (!list.length) { closeModal("checkoutModal"); return showToast("请先选择菜品", "err"); }
       const focusedKey = document.activeElement?.dataset?.cartKey;
       document.getElementById("cartItemsList").innerHTML = list.map(i => {
         const k = cartKey(i.id, i.option);
+        const amt = i.price * i.qty;
         return `
           <div class="cart-item">
             <span>${esc(i.name)}${i.option ? ` <span class="muted">[${esc(i.option)}]</span>` : ""}</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              <span>RM ${(i.price * i.qty).toFixed(2)}</span>
+              <span class="${amt < 0 ? 'neg' : ''}">RM ${amt.toFixed(2)}</span>
               <button class="btn-sm" onclick="chgCart('${i.id}','${esc(i.option)}',-1)">-</button>
-              <input class="qty-input" type="number" step="any" min="0" value="${formatQty(i.qty)}" data-cart-key="${esc(k)}" oninput="previewCartQty('${i.id}','${esc(i.option)}',this.value)" onchange="setCartQty('${i.id}','${esc(i.option)}',this.value)" />
+              <input class="qty-input" type="number" step="any" value="${formatQty(i.qty)}" data-cart-key="${esc(k)}" oninput="previewCartQty('${i.id}','${esc(i.option)}',this.value)" onchange="setCartQty('${i.id}','${esc(i.option)}',this.value)" />
               <button class="btn-sm btn-accent" onclick="chgCart('${i.id}','${esc(i.option)}',1)">+</button>
             </div>
           </div>`;
@@ -693,12 +698,13 @@
           `${esc(i.name)}${i.option ? ` [${esc(i.option)}]` : ""} × ${formatQty(i.qty)}`
         ).join("、");
         const tableLabel = o.tableNo ? `桌号：${esc(o.tableNo)} · ` : "";
+        const total = Number(o.total || 0);
         return `
           <div class="order-card">
             <div class="order-head"><div><strong>${tableLabel}${esc(o.orderNo)}</strong></div><span class="status-tag ${cls}">${t}</span></div>
             <div style="margin:6px 0;">${itemsHtml}</div>
             ${o.note ? `<div class="muted">备注：${esc(o.note)}</div>` : ""}
-            <div style="margin-top:6px; font-weight:700; color:var(--accent);">总计：RM ${Number(o.total||0).toFixed(2)}</div>
+            <div style="margin-top:6px; font-weight:700;" class="${total < 0 ? 'neg' : ''}">总计：RM ${total.toFixed(2)}</div>
             <div style="display:flex; gap:8px; margin-top:10px;">
               <button class="btn-warn" onclick="setOrderStatus('${o.id}','cooking')">制作中</button>
               <button class="btn-ok" onclick="setOrderStatus('${o.id}','done')">已完成</button>
@@ -725,13 +731,13 @@
 
       const optRows = Object.values(data.options).sort((a, b) => b.qty - a.qty);
       document.getElementById("salesDetailBody").innerHTML = optRows.map(o => {
-        const pct = data.qty ? ((o.qty / data.qty) * 100).toFixed(0) : 0;
+        const pct = data.qty ? ((o.qty / data.qty) * 100).toFixed(0) : "-";
         return `
           <tr>
             <td>${esc(o.option)}</td>
-            <td style="color:var(--accent); font-weight:700;">${formatQty(o.qty)} 份</td>
-            <td class="muted">${pct}%</td>
-            <td>RM ${o.amount.toFixed(2)}</td>
+            <td class="${o.qty < 0 ? 'neg' : ''}" style="font-weight:700;">${formatQty(o.qty)} 份</td>
+            <td class="muted">${pct === "-" ? "-" : pct + "%"}</td>
+            <td class="${o.amount < 0 ? 'neg' : ''}">RM ${o.amount.toFixed(2)}</td>
           </tr>`;
       }).join("");
       document.getElementById("salesDetailModal").classList.add("show");
@@ -743,7 +749,9 @@
       const revenue = list.filter(o => o.status === "done").reduce((s, o) => s + Number(o.total || 0), 0);
       document.getElementById("statOrders").textContent = list.length;
       document.getElementById("statPending").textContent = pending;
-      document.getElementById("statRevenue").textContent = "RM " + revenue.toFixed(2);
+      const revEl = document.getElementById("statRevenue");
+      revEl.textContent = "RM " + revenue.toFixed(2);
+      revEl.className = "v " + (revenue < 0 ? "neg" : "");
 
       const scoped = salesScope === "done" ? list.filter(o => o.status === "done") : list;
       const agg = {};
@@ -778,14 +786,14 @@
       tbody.innerHTML = rows.map(r => `
         <tr>
           <td><span class="dish-link" onclick="openSalesDetailModal('${encodeURIComponent(r.name)}')">${esc(r.name)}</span></td>
-          <td style="color:var(--accent); font-weight:700;">${formatQty(r.qty)} 份</td>
-          <td>RM ${r.amount.toFixed(2)}</td>
+          <td class="${r.qty < 0 ? 'neg' : ''}" style="font-weight:700;">${formatQty(r.qty)} 份</td>
+          <td class="${r.amount < 0 ? 'neg' : ''}">RM ${r.amount.toFixed(2)}</td>
         </tr>
       `).join("") + `
         <tr style="border-top:2px solid var(--line); font-weight:700;">
           <td>合计 Total</td>
-          <td style="color:var(--ok);">${formatQty(totalQty)} 份</td>
-          <td>RM ${totalAmt.toFixed(2)}</td>
+          <td style="color:${totalQty < 0 ? 'var(--danger)' : 'var(--ok)'};">${formatQty(totalQty)} 份</td>
+          <td class="${totalAmt < 0 ? 'neg' : ''}">RM ${totalAmt.toFixed(2)}</td>
         </tr>`;
     }
 
