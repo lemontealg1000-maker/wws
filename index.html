@@ -74,6 +74,9 @@
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
     th { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .dish-toggle { cursor: pointer; user-select: none; color: var(--text); }
+    .dish-toggle:hover { color: var(--accent); }
+    .opt-detail-row td { background: rgba(12, 216, 235, 0.06); font-size: 13px; padding: 6px 8px 6px 26px; }
     .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 13px; }
     .banner-closed { background: rgba(239,68,68,.18); border: 1px solid rgba(239,68,68,.5); color: #fecaca; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
@@ -131,7 +134,7 @@
         <div class="stat"><div class="muted">已完成营收</div><div id="statRevenue" class="v">RM 0.00</div></div>
       </div>
 
-      <!-- 菜品销量统计 (Total 出餐份数) -->
+      <!-- 菜品销量统计 (Total 出餐份数 + 点击展开规格明细) -->
       <div class="card" style="margin-bottom:14px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
           <div style="font-weight:700;">菜品销量统计（Total 出了多少份）</div>
@@ -144,8 +147,7 @@
           <table>
             <thead>
               <tr>
-                <th>菜品</th>
-                <th>规格/选项</th>
+                <th>菜品（点击查看规格明细）</th>
                 <th>已出份数 (Total)</th>
                 <th>合计金额</th>
               </tr>
@@ -157,7 +159,7 @@
 
       <!-- 菜品管理 -->
       <div class="card" style="margin-bottom:14px;">
-        <div style="font-weight:700; margin-bottom:10px;">菜品管理（规格/选项用逗号隔开，如：大,中,小 或 热,冰）</div>
+        <div style="font-weight:700; margin-bottom:10px;">菜品管理（规格/选项用逗号隔开，如：大,中,小 或 辣,不辣）</div>
         <form id="addDishForm" class="form-grid">
           <input id="dishName" placeholder="菜品名称 *" required />
           <select id="dishCat">
@@ -250,6 +252,7 @@
     let menuMap = {}, ordersMap = {}, cart = {}, currentCat = "全部", isStoreOpen = true;
     let salesScope = "all"; // 'all' | 'done'
     let pendingDishId = null, selectedOpt = "";
+    const expandedDishes = new Set();
 
     const DEFAULT_MENU = {
       m1: { name: "招牌椰浆饭", category: "主食", price: 12.00, options: "加蛋,加鸡腿,原味", note: "含参巴酱" },
@@ -494,6 +497,13 @@
       renderAdminStats();
     }
 
+    function toggleDishDetail(encodedName) {
+      const name = decodeURIComponent(encodedName);
+      if (expandedDishes.has(name)) expandedDishes.delete(name);
+      else expandedDishes.add(name);
+      renderAdminStats();
+    }
+
     function renderAdminStats() {
       const list = Object.values(ordersMap);
       const pending = list.filter(o => o.status === "pending").length;
@@ -502,41 +512,73 @@
       document.getElementById("statPending").textContent = pending;
       document.getElementById("statRevenue").textContent = "RM " + revenue.toFixed(2);
 
-      // 菜品销量汇总 (Total 出了多少份)
+      // 按菜品名汇总，内部再按规格分组
       const scoped = salesScope === "done" ? list.filter(o => o.status === "done") : list;
       const agg = {};
       for (const order of scoped) {
         for (const item of (order.items || [])) {
           const name = item.name || "未命名";
-          const option = item.option || "-";
-          const key = name + "||" + option;
-          if (!agg[key]) agg[key] = { name, option, qty: 0, amount: 0 };
+          const option = item.option ? item.option : "未选规格";
           const q = Number(item.qty || 0);
-          agg[key].qty += q;
-          agg[key].amount += q * Number(item.price || 0);
+          const amt = q * Number(item.price || 0);
+
+          if (!agg[name]) agg[name] = { name, qty: 0, amount: 0, options: {} };
+          agg[name].qty += q;
+          agg[name].amount += amt;
+
+          if (!agg[name].options[option]) agg[name].options[option] = { option, qty: 0, amount: 0 };
+          agg[name].options[option].qty += q;
+          agg[name].options[option].amount += amt;
         }
       }
+
       const rows = Object.values(agg).sort((a, b) => b.qty - a.qty);
       const tbody = document.getElementById("salesStatsBody");
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="muted">暂无出餐数据</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="muted">暂无出餐数据</td></tr>`;
         return;
       }
+
       const totalQty = rows.reduce((s, r) => s + r.qty, 0);
       const totalAmt = rows.reduce((s, r) => s + r.amount, 0);
-      tbody.innerHTML = rows.map(r => `
-        <tr>
-          <td><strong>${esc(r.name)}</strong></td>
-          <td class="muted">${esc(r.option)}</td>
-          <td style="color:var(--accent); font-weight:700;">${r.qty} 份</td>
-          <td>RM ${r.amount.toFixed(2)}</td>
-        </tr>
-      `).join("") + `
+
+      let html = "";
+      for (const r of rows) {
+        const isOpen = expandedDishes.has(r.name);
+        const arrow = isOpen ? "▼" : "▶";
+        const encName = encodeURIComponent(r.name);
+
+        html += `
+          <tr>
+            <td class="dish-toggle" onclick="toggleDishDetail('${encName}')">
+              <span style="color:var(--accent); font-size:11px; margin-right:6px;">${arrow}</span>
+              <strong>${esc(r.name)}</strong>
+            </td>
+            <td style="color:var(--accent); font-weight:700;">${r.qty} 份</td>
+            <td>RM ${r.amount.toFixed(2)}</td>
+          </tr>`;
+
+        if (isOpen) {
+          const optRows = Object.values(r.options).sort((a, b) => b.qty - a.qty);
+          for (const o of optRows) {
+            html += `
+              <tr class="opt-detail-row">
+                <td class="muted">↳ ${esc(o.option)}</td>
+                <td style="font-weight:600;">${o.qty} 份</td>
+                <td class="muted">RM ${o.amount.toFixed(2)}</td>
+              </tr>`;
+          }
+        }
+      }
+
+      html += `
         <tr style="border-top:2px solid var(--line); font-weight:700;">
-          <td colspan="2">合计 Total</td>
+          <td>合计 Total</td>
           <td style="color:var(--ok);">${totalQty} 份</td>
           <td>RM ${totalAmt.toFixed(2)}</td>
         </tr>`;
+
+      tbody.innerHTML = html;
     }
 
     async function setOrderStatus(id, status) { await ordersRef.child(id).update({ status }); }
