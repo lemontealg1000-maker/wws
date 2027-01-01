@@ -146,6 +146,15 @@
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
     th { color: var(--muted); font-weight: 600; font-size: 13px; background: var(--soft); }
+    tr.cat-group-row td {
+      background: #f0f9ff;
+      color: #0369a1;
+      font-weight: 700;
+      border-top: 2px solid #bae6fd;
+    }
+    td.sub-item-cell {
+      padding-left: 26px;
+    }
     .item-link { cursor: pointer; color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
     .neg { color: var(--danger); }
     .hidden { display: none !important; }
@@ -219,10 +228,10 @@
         <div class="stat"><div class="muted">已完成补货金额</div><div id="statAmount" class="v">RM 0.00</div></div>
       </div>
 
-      <!-- 补货净量统计 -->
+      <!-- 分类与商品补货统计 -->
       <div class="card" style="margin-bottom:14px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-          <div style="font-weight:700;">补货统计（支持负数冲账，点击商品名查看规格明细）</div>
+          <div style="font-weight:700;">补货统计（按分类汇总，支持负数冲账，点击商品名查看规格明细）</div>
           <div style="display:flex; gap:6px;">
             <button id="statsAllBtn" class="btn-sm active" onclick="setStatsScope('all')">全部单据</button>
             <button id="statsDoneBtn" class="btn-sm" onclick="setStatsScope('done')">仅已完成</button>
@@ -232,8 +241,8 @@
           <table>
             <thead>
               <tr>
-                <th>商品</th>
-                <th>净补货量 (Total)</th>
+                <th>分类 / 商品</th>
+                <th>数量 (Total)</th>
                 <th>合计金额</th>
               </tr>
             </thead>
@@ -390,9 +399,9 @@
     const armedActions = new Map();
 
     const DEFAULT_CATALOG = {
-      p1: { name: "泰国香米", category: "干货", price: 68.00, options: "袋,包", note: "25kg/袋" },
-      p2: { name: "参巴酱原料", category: "调料", price: 32.00, options: "桶,罐", note: "冷藏保存" },
-      p3: { name: "冰鲜鸡腿", category: "干货", price: 95.00, options: "箱,件", note: "需提前备货" },
+      p1: { name: "饼干", category: "干货", price: 15.00, options: "箱,包", note: "常温保存" },
+      p2: { name: "罐头", category: "干货", price: 22.00, options: "箱,罐", note: "24罐/箱" },
+      p3: { name: "参巴酱原料", category: "调料", price: 32.00, options: "桶,罐", note: "冷藏保存" },
       p4: { name: "炼奶", category: "饮品原料", price: 48.00, options: "箱,罐", note: "48罐/箱" },
       p5: { name: "打包餐盒", category: "包材", price: 24.00, options: "提,箱", note: "100个/提" }
     };
@@ -486,6 +495,7 @@
       renderCatalog();
       renderAdminCatalog();
       renderDraftSummary();
+      renderAdminStats();
     }, (err) => {
       document.getElementById("connText").textContent = "权限被拒: " + err.message;
       document.getElementById("adminCatalogList").innerHTML = `<div class="neg">读取商品失败：${esc(err.message)}</div>`;
@@ -700,9 +710,10 @@
         const item = catalogMap[id];
         if (!item) continue;
         const price = Number(item.price || 0);
+        const category = (item.category || "其他").trim() || "其他";
         count = roundQty(count + q);
         total += q * price;
-        list.push({ id, name: item.name, option, price, qty: roundQty(q) });
+        list.push({ id, name: item.name, category, option, price, qty: roundQty(q) });
       }
       return { count, total, list };
     }
@@ -794,13 +805,13 @@
       renderAdminStats();
     }
 
-    function openStatsDetailModal(encodedName) {
-      const name = decodeURIComponent(encodedName);
-      const data = statsAggMap[name];
+    function openStatsDetailModal(encodedKey) {
+      const key = decodeURIComponent(encodedKey);
+      const data = statsAggMap[key];
       if (!data) return;
       document.getElementById("statsDetailTitle").textContent = `${data.name} · 规格明细`;
       document.getElementById("statsDetailSummary").textContent =
-        `口径：${statsScope === "done" ? "仅已完成单据" : "全部单据"} · 净计 ${formatQty(data.qty)} · RM ${data.amount.toFixed(2)}`;
+        `分类：${data.category} · 口径：${statsScope === "done" ? "仅已完成单据" : "全部单据"} · 净计 ${formatQty(data.qty)} · RM ${data.amount.toFixed(2)}`;
 
       const absSum = Object.values(data.options).reduce((s, o) => s + Math.abs(o.qty), 0);
       const optRows = Object.values(data.options).sort((a, b) => b.qty - a.qty);
@@ -830,47 +841,79 @@
       amtEl.className = "v " + (doneAmount < 0 ? "neg" : "");
 
       const scoped = statsScope === "done" ? list.filter(r => r.status === "done") : list;
-      const agg = {};
+      const catGroups = {};
+      const itemAgg = {};
+
       for (const rec of scoped) {
         for (const item of (rec.items || [])) {
           const name = item.name || "未命名";
+          const category = (item.category || catalogMap[item.id]?.category || "其他").trim() || "其他";
           const option = item.option ? item.option : "未选规格";
           const q = Number(item.qty || 0);
           const amt = q * Number(item.price || 0);
+          const itemKey = `${category}||${name}`;
 
-          if (!agg[name]) agg[name] = { name, qty: 0, amount: 0, options: {} };
-          agg[name].qty = roundQty(agg[name].qty + q);
-          agg[name].amount += amt;
+          if (!catGroups[category]) catGroups[category] = { category, qty: 0, amount: 0, items: {} };
+          catGroups[category].qty = roundQty(catGroups[category].qty + q);
+          catGroups[category].amount += amt;
 
-          if (!agg[name].options[option]) agg[name].options[option] = { option, qty: 0, amount: 0 };
-          agg[name].options[option].qty = roundQty(agg[name].options[option].qty + q);
-          agg[name].options[option].amount += amt;
+          if (!catGroups[category].items[name]) {
+            catGroups[category].items[name] = { key: itemKey, name, category, qty: 0, amount: 0, options: {} };
+          }
+          const entry = catGroups[category].items[name];
+          entry.qty = roundQty(entry.qty + q);
+          entry.amount += amt;
+          if (!entry.options[option]) entry.options[option] = { option, qty: 0, amount: 0 };
+          entry.options[option].qty = roundQty(entry.options[option].qty + q);
+          entry.options[option].amount += amt;
+
+          itemAgg[itemKey] = entry;
         }
       }
-      statsAggMap = agg;
+      statsAggMap = itemAgg;
 
-      const rows = Object.values(agg).sort((a, b) => b.qty - a.qty);
+      const sortedCats = Object.values(catGroups).sort((a, b) => b.qty - a.qty);
       const tbody = document.getElementById("statsBody");
-      if (!rows.length) {
+      if (!sortedCats.length) {
         tbody.innerHTML = `<tr><td colspan="3" class="muted">暂无补货统计数据</td></tr>`;
         return;
       }
 
-      const totalQty = roundQty(rows.reduce((s, r) => s + r.qty, 0));
-      const totalAmt = rows.reduce((s, r) => s + r.amount, 0);
+      let totalQty = 0;
+      let totalAmt = 0;
+      const htmlParts = [];
 
-      tbody.innerHTML = rows.map(r => `
-        <tr>
-          <td><span class="item-link" onclick="openStatsDetailModal('${encodeURIComponent(r.name)}')">${esc(r.name)}</span></td>
-          <td class="${r.qty < 0 ? 'neg' : ''}" style="font-weight:700;">${formatQty(r.qty)}</td>
-          <td class="${r.amount < 0 ? 'neg' : ''}">RM ${r.amount.toFixed(2)}</td>
-        </tr>
-      `).join("") + `
+      for (const cat of sortedCats) {
+        totalQty = roundQty(totalQty + cat.qty);
+        totalAmt += cat.amount;
+        htmlParts.push(`
+          <tr class="cat-group-row">
+            <td>分类：${esc(cat.category)}</td>
+            <td class="${cat.qty < 0 ? 'neg' : ''}">Total: ${formatQty(cat.qty)}</td>
+            <td class="${cat.amount < 0 ? 'neg' : ''}">RM ${cat.amount.toFixed(2)}</td>
+          </tr>
+        `);
+
+        const sortedItems = Object.values(cat.items).sort((a, b) => b.qty - a.qty);
+        for (const r of sortedItems) {
+          htmlParts.push(`
+            <tr>
+              <td class="sub-item-cell"><span class="item-link" onclick="openStatsDetailModal('${encodeURIComponent(r.key)}')">${esc(r.name)}</span></td>
+              <td class="${r.qty < 0 ? 'neg' : ''}" style="font-weight:700;">${formatQty(r.qty)}</td>
+              <td class="${r.amount < 0 ? 'neg' : ''}">RM ${r.amount.toFixed(2)}</td>
+            </tr>
+          `);
+        }
+      }
+
+      htmlParts.push(`
         <tr style="border-top:2px solid var(--line); font-weight:700;">
-          <td>合计 Total</td>
+          <td>总计 Grand Total</td>
           <td style="color:${totalQty < 0 ? 'var(--danger)' : 'var(--ok)'};">${formatQty(totalQty)}</td>
           <td class="${totalAmt < 0 ? 'neg' : ''}">RM ${totalAmt.toFixed(2)}</td>
-        </tr>`;
+        </tr>
+      `);
+      tbody.innerHTML = htmlParts.join("");
     }
 
     async function setRecordStatus(id, status) {
