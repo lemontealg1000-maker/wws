@@ -157,9 +157,7 @@
       font-weight: 700;
       border-top: 2px solid #bae6fd;
     }
-    td.sub-item-cell {
-      padding-left: 26px;
-    }
+    td.sub-item-cell { padding-left: 26px; }
     .item-link { cursor: pointer; color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
     .neg { color: var(--danger); }
     .hidden { display: none !important; }
@@ -168,17 +166,36 @@
       background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
       padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-weight: 600;
     }
-    .toast-wrap {
-      position: fixed; right: 16px; bottom: 82px; z-index: 60;
-      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    .btn-tip {
+      position: fixed;
+      z-index: 80;
+      transform: translate(-50%, calc(-100% - 8px));
+      background: #0f172a;
+      color: #ffffff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+      transition: opacity .15s ease;
     }
-    .toast {
-      background: var(--panel); border: 1.5px solid var(--accent); color: var(--text);
-      padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    .btn-tip::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: #0f172a;
     }
-    .toast.err { border-color: var(--danger); color: #b91c1c; background: #fef2f2; }
-    .toast.ok { border-color: var(--ok); color: #15803d; background: #f0fdf4; }
+    .btn-tip.ok { background: #15803d; }
+    .btn-tip.ok::after { border-top-color: #15803d; }
+    .btn-tip.err { background: #b91c1c; }
+    .btn-tip.err::after { border-top-color: #b91c1c; }
+    .btn-tip.warn { background: #b45309; }
+    .btn-tip.warn::after { border-top-color: #b45309; }
     .confirm-armed { outline: 2px solid var(--danger); background: var(--danger) !important; color: #fff !important; }
     @media (max-width: 820px) {
       .form-grid { grid-template-columns: 1fr 1fr; }
@@ -212,7 +229,7 @@
     <section id="viewWarehouse" class="hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h2 style="margin:0; font-size:18px;">实时补货单</h2>
-        <button id="clearDoneBtn" class="btn-danger" onclick="clearDoneRecords()">清理已完成</button>
+        <button id="clearDoneBtn" class="btn-danger" onclick="clearDoneRecords(this)">清理已完成</button>
       </div>
       <div id="recordList" class="record-list"></div>
     </section>
@@ -222,8 +239,8 @@
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
         <h2 style="margin:0; font-size:18px;">Admin 控制台</h2>
         <div style="display:flex; gap:8px;">
-          <button id="channelToggleBtn" onclick="toggleChannel()">切换补货通道</button>
-          <button class="btn-danger" onclick="logoutAdmin()">退出 Admin</button>
+          <button id="channelToggleBtn" onclick="toggleChannel(this)">切换补货通道</button>
+          <button class="btn-danger" onclick="logoutAdmin(this)">退出 Admin</button>
         </div>
       </div>
 
@@ -233,7 +250,6 @@
         <div class="stat"><div class="muted">已完成补货金额</div><div id="statAmount" class="v">RM 0.00</div></div>
       </div>
 
-      <!-- 分类与商品补货统计 -->
       <div class="card" style="margin-bottom:14px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
           <div style="font-weight:700;">补货统计（按分类汇总，支持负数冲账，点击商品名查看规格明细）</div>
@@ -256,7 +272,6 @@
         </div>
       </div>
 
-      <!-- 商品档案管理 -->
       <div class="card" style="margin-bottom:14px;">
         <div style="font-weight:700; margin-bottom:10px;">商品管理（分类可自由输入或联想；规格用逗号隔开，如：箱,袋,件）</div>
         <datalist id="catOptions">
@@ -279,8 +294,8 @@
       <div class="card">
         <div style="font-weight:700; margin-bottom:10px;">数据维护</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button id="resetCatalogBtn" class="btn-warn" onclick="resetDefaultCatalog()">重置示例商品</button>
-          <button id="clearAllRecordsBtn" class="btn-danger" onclick="clearAllRecords()">清空全部单据</button>
+          <button id="resetCatalogBtn" class="btn-warn" onclick="resetDefaultCatalog(this)">重置示例商品</button>
+          <button id="clearAllRecordsBtn" class="btn-danger" onclick="clearAllRecords(this)">清空全部单据</button>
         </div>
       </div>
     </section>
@@ -291,7 +306,7 @@
       <span id="draftCount" style="font-weight:700;">0</span> 件 ·
       <span style="color:var(--accent); font-weight:700;">RM <span id="draftTotal">0.00</span></span>
     </div>
-    <button class="btn-accent" onclick="openCheckout()">提交补货</button>
+    <button class="btn-accent" onclick="openCheckout(this)">提交补货</button>
   </div>
 
   <!-- 规格选择弹窗 -->
@@ -301,10 +316,10 @@
       <div id="optModalNote" class="muted"></div>
       <div id="optChips" class="opt-chips"></div>
       <label>数量（支持负数如 -50、小数如 0.5）</label>
-      <input id="optQtyInput" type="number" step="any" value="1" onkeydown="if(event.key==='Enter')confirmOptAdd()" />
+      <input id="optQtyInput" type="number" step="any" value="1" onkeydown="if(event.key==='Enter')confirmOptAdd(this)" />
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button onclick="closeModal('optModal')">取消</button>
-        <button class="btn-accent" onclick="confirmOptAdd()">加入补货单</button>
+        <button class="btn-accent" onclick="confirmOptAdd(this)">加入补货单</button>
       </div>
     </div>
   </div>
@@ -347,7 +362,7 @@
       <input id="editItemNote" placeholder="如：常温保存" />
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button onclick="closeModal('editItemModal')">取消</button>
-        <button class="btn-accent" onclick="saveEditItem()">保存</button>
+        <button class="btn-accent" onclick="saveEditItem(this)">保存</button>
       </div>
     </div>
   </div>
@@ -362,7 +377,7 @@
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button onclick="closeModal('checkoutModal')">取消</button>
-        <button class="btn-accent" onclick="submitRecord()">提交单据</button>
+        <button class="btn-accent" onclick="submitRecord(this)">提交单据</button>
       </div>
     </div>
   </div>
@@ -372,21 +387,19 @@
     <div class="modal">
       <h2 style="margin:0 0 10px;">Admin 登录</h2>
       <div class="muted" style="margin-bottom:10px;">请输入管理密码进入控制台</div>
-      <input id="adminPwd" type="password" placeholder="输入密码" onkeydown="if(event.key==='Enter')verifyAdmin()" />
+      <input id="adminPwd" type="password" placeholder="输入密码" onkeydown="if(event.key==='Enter')verifyAdmin(this)" />
       <div id="adminPwdErr" class="muted hidden" style="color:var(--danger); margin-bottom:8px;">密码错误</div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button onclick="closeModal('adminModal')">取消</button>
-        <button class="btn-accent" onclick="verifyAdmin()">登录</button>
+        <button class="btn-accent" onclick="verifyAdmin(this)">登录</button>
       </div>
     </div>
   </div>
 
-  <div id="toastWrap" class="toast-wrap"></div>
-
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script>
-    const ADMIN_PASS = "admin123"; // 部署前可自行修改
+    const ADMIN_PASS = "admin123";
 
     firebase.initializeApp({
       databaseURL: "https://wws553-87594-default-rtdb.firebaseio.com"
@@ -397,11 +410,11 @@
     const settingsRef = db.ref("restock_system/settings");
 
     let catalogMap = {}, recordsMap = {}, draft = {}, currentCat = "全部", isChannelOpen = true;
-    let statsScope = "all";
-    let statsAggMap = {};
+    let statsScope = "all", statsAggMap = {};
     let pendingItemId = null, selectedOpt = "", editingItemId = null;
     const expandedCards = new Set();
     const armedActions = new Map();
+    const activeTips = new WeakMap();
 
     const DEFAULT_CATALOG = {
       p1: { name: "饼干", category: "干货", price: 15.00, options: "箱,包", note: "常温保存" },
@@ -424,13 +437,32 @@
       return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
-    function showToast(msg, type = "") {
-      const wrap = document.getElementById("toastWrap");
-      const el = document.createElement("div");
-      el.className = "toast " + type;
-      el.textContent = msg;
-      wrap.appendChild(el);
-      setTimeout(() => el.remove(), 2600);
+    function showToast(msg, type = "", anchorEl = null) {
+      const target = anchorEl || document.activeElement?.closest?.("button");
+      if (!target || !target.getBoundingClientRect) return;
+      const prev = activeTips.get(target);
+      if (prev) {
+        clearTimeout(prev.timer);
+        prev.el.remove();
+      }
+      const rect = target.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+
+      const tip = document.createElement("div");
+      tip.className = "btn-tip " + type;
+      tip.textContent = msg;
+      const left = Math.min(window.innerWidth - 20, Math.max(20, rect.left + rect.width / 2));
+      const top = Math.max(36, rect.top);
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+      document.body.appendChild(tip);
+
+      const timer = setTimeout(() => {
+        tip.style.opacity = "0";
+        setTimeout(() => tip.remove(), 160);
+        activeTips.delete(target);
+      }, 1500);
+      activeTips.set(target, { el: tip, timer });
     }
 
     function confirmOnce(key, btn, label, fn) {
@@ -452,7 +484,7 @@
         }, 3000);
         armedActions.set(key, { timer, prevText });
       }
-      showToast("再点一次确认执行", "warn");
+      showToast("再点一次确认", "warn", btn);
     }
 
     function parseOptions(str) {
@@ -469,20 +501,21 @@
       document.getElementById("adminModal").classList.add("show");
       document.getElementById("adminPwd").focus();
     }
-    function verifyAdmin() {
+    function verifyAdmin(btn) {
       if (document.getElementById("adminPwd").value === ADMIN_PASS) {
         sessionStorage.setItem("restock_admin_ok", "1");
         closeModal("adminModal");
         switchTab("admin");
-        showToast("已进入 Admin 控制台", "ok");
+        showToast("已登录", "ok", document.getElementById("tabAdmin"));
       } else {
         document.getElementById("adminPwdErr").classList.remove("hidden");
+        showToast("密码错误", "err", btn);
       }
     }
-    function logoutAdmin() {
+    function logoutAdmin(btn) {
       sessionStorage.removeItem("restock_admin_ok");
       switchTab("store");
-      showToast("已退出 Admin");
+      showToast("已退出", "", btn);
     }
     function closeModal(id) { document.getElementById(id).classList.remove("show"); }
 
@@ -664,9 +697,9 @@
       });
     }
 
-    function confirmOptAdd() {
+    function confirmOptAdd(btn) {
       const qty = roundQty(parseFloat(document.getElementById("optQtyInput").value));
-      if (!Number.isFinite(qty) || qty === 0) return showToast("请输入非 0 的数量（如 -50、1）", "err");
+      if (!Number.isFinite(qty) || qty === 0) return showToast("数量不能为 0", "err", btn);
       if (pendingItemId) {
         expandedCards.add(pendingItemId);
         const k = draftKey(pendingItemId, selectedOpt);
@@ -739,10 +772,10 @@
       document.getElementById("draftTotal").textContent = total.toFixed(2);
     }
 
-    function openCheckout() {
-      if (!isChannelOpen) return showToast("当前暂停补货申请", "err");
+    function openCheckout(btn) {
+      if (!isChannelOpen) return showToast("当前暂停补货申请", "err", btn);
       const { total, list } = getDraftInfo();
-      if (!list.length) { closeModal("checkoutModal"); return showToast("请先选择商品", "err"); }
+      if (!list.length) { closeModal("checkoutModal"); return showToast("请先选择商品", "err", btn); }
       const focusedKey = document.activeElement?.dataset?.draftKey;
       document.getElementById("draftItemsList").innerHTML = list.map(i => {
         const k = draftKey(i.id, i.option);
@@ -766,8 +799,8 @@
       }
     }
 
-    async function submitRecord() {
-      if (!isChannelOpen) return showToast("当前暂停补货申请", "err");
+    async function submitRecord(btn) {
+      if (!isChannelOpen) return showToast("当前暂停补货申请", "err", btn);
       const { list, total } = getDraftInfo();
       if (!list.length) return;
       const recordNo = "RS" + String(Date.now()).slice(-6);
@@ -778,9 +811,9 @@
         closeModal("checkoutModal");
         renderCatalog();
         renderDraftSummary();
-        showToast(`已提交 · 单号 ${recordNo}`, "ok");
+        showToast(`已提交 ${recordNo}`, "ok", document.querySelector("#draftBar button"));
       } catch (err) {
-        showToast("提交失败：" + err.message, "err");
+        showToast("提交失败：" + err.message, "err", btn);
       }
     }
 
@@ -807,8 +840,8 @@
             <div style="margin:6px 0; line-height:1.7;">${itemsHtml}</div>
             <div style="margin-top:6px; font-weight:700;" class="${total < 0 ? 'neg' : ''}">合计：RM ${total.toFixed(2)}</div>
             <div style="display:flex; gap:8px; margin-top:10px;">
-              <button class="btn-warn" onclick="setRecordStatus('${r.id}','shipping')">配送中</button>
-              <button class="btn-ok" onclick="setRecordStatus('${r.id}','done')">已完成</button>
+              <button class="btn-warn" onclick="setRecordStatus('${r.id}','shipping', this)">配送中</button>
+              <button class="btn-ok" onclick="setRecordStatus('${r.id}','done', this)">已完成</button>
               <button class="btn-danger" onclick="deleteRecord('${r.id}', this)">删除</button>
             </div>
           </div>`;
@@ -933,42 +966,39 @@
       tbody.innerHTML = htmlParts.join("");
     }
 
-    async function setRecordStatus(id, status) {
+    async function setRecordStatus(id, status, btn) {
       await recordsRef.child(id).update({ status });
-      showToast("状态已更新", "ok");
+      showToast("已更新", "ok", btn);
     }
     function deleteRecord(id, btn) {
       confirmOnce("del-rec-" + id, btn, "确认删除", async () => {
         await recordsRef.child(id).remove();
-        showToast("补货单已删除", "ok");
+        showToast("已删除", "ok", btn);
       });
     }
-    function clearDoneRecords() {
+    function clearDoneRecords(btn) {
       const ids = Object.entries(recordsMap).filter(([,v]) => v.status === "done").map(([id]) => id);
-      if (!ids.length) return showToast("没有已完成单据");
-      const btn = document.getElementById("clearDoneBtn");
+      if (!ids.length) return showToast("没有已完成单据", "", btn);
       confirmOnce("clear-done", btn, `确认清理(${ids.length})`, async () => {
         const u = {}; ids.forEach(id => u[id] = null);
         await recordsRef.update(u);
-        showToast(`已清理 ${ids.length} 条已完成单据`, "ok");
+        showToast(`已清理 ${ids.length} 条`, "ok", btn);
       });
     }
-    function clearAllRecords() {
-      const btn = document.getElementById("clearAllRecordsBtn");
+    function clearAllRecords(btn) {
       confirmOnce("clear-all", btn, "确认清空全部", async () => {
         await recordsRef.remove();
-        showToast("已清空全部单据", "ok");
+        showToast("已清空", "ok", btn);
       });
     }
-    async function toggleChannel() {
+    async function toggleChannel(btn) {
       await settingsRef.update({ isOpen: !isChannelOpen });
-      showToast(isChannelOpen ? "已暂停补货通道" : "已恢复补货通道", "ok");
+      showToast(isChannelOpen ? "已暂停" : "已恢复", "ok", btn);
     }
-    function resetDefaultCatalog() {
-      const btn = document.getElementById("resetCatalogBtn");
+    function resetDefaultCatalog(btn) {
       confirmOnce("reset-catalog", btn, "确认重置", async () => {
         await catalogRef.set(DEFAULT_CATALOG);
-        showToast("已重置示例商品", "ok");
+        showToast("已重置", "ok", btn);
       });
     }
 
@@ -1017,26 +1047,27 @@
       document.getElementById("editItemModal").classList.add("show");
     }
 
-    async function saveEditItem() {
+    async function saveEditItem(btn) {
       if (!editingItemId) return;
       const name = document.getElementById("editItemName").value.trim();
       const category = document.getElementById("editItemCat").value.trim() || "其他";
       const price = parseFloat(document.getElementById("editItemPrice").value);
       const options = document.getElementById("editItemOptions").value.trim();
       const note = document.getElementById("editItemNote").value.trim();
-      if (!name || !Number.isFinite(price) || price < 0) return showToast("请填写有效的商品名称和单价", "err");
+      if (!name || !Number.isFinite(price) || price < 0) return showToast("请填写名称和单价", "err", btn);
       try {
         await catalogRef.child(editingItemId).update({ name, category, price, options, note });
         editingItemId = null;
         closeModal("editItemModal");
-        showToast("商品已保存", "ok");
+        showToast("已保存", "ok", document.querySelector("#addItemForm button"));
       } catch (err) {
-        showToast("保存失败：" + err.message, "err");
+        showToast("保存失败：" + err.message, "err", btn);
       }
     }
 
     document.getElementById("addItemForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const btn = e.submitter || e.target.querySelector("button[type='submit']");
       const name = document.getElementById("itemName").value.trim();
       const category = document.getElementById("itemCat").value.trim() || "其他";
       const price = parseFloat(document.getElementById("itemPrice").value);
@@ -1050,16 +1081,16 @@
         document.getElementById("itemPrice").value = "";
         document.getElementById("itemOptions").value = "";
         document.getElementById("itemNote").value = "";
-        showToast("已添加商品", "ok");
+        showToast("已添加", "ok", btn);
       } catch (err) {
-        showToast("添加失败：" + err.message, "err");
+        showToast("添加失败：" + err.message, "err", btn);
       }
     });
 
     function deleteItem(id, btn) {
       confirmOnce("del-item-" + id, btn, "确认删除", async () => {
         await catalogRef.child(id).remove();
-        showToast("商品已删除", "ok");
+        showToast("已删除", "ok", btn);
       });
     }
   </script>
