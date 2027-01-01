@@ -40,8 +40,12 @@
     .dish-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
     .dish-opts { font-size: 11px; color: #fcd34d; margin-top: 4px; }
     .dish-price { font-size: 18px; font-weight: 700; color: var(--accent); }
-    .qty-ctrl { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
-    .qty-ctrl button { width: 32px; height: 32px; padding: 0; font-size: 18px; line-height: 1; }
+    .qty-ctrl { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+    .qty-ctrl button { width: 30px; height: 30px; padding: 0; font-size: 17px; line-height: 1; }
+    .qty-input {
+      width: 52px; margin: 0; padding: 4px 6px; text-align: center; font-size: 14px; font-weight: 700;
+      border-radius: 6px; border: 1px solid var(--line); background: #0d1626; color: var(--text);
+    }
     .cart-bar {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: min(94%, 720px); z-index: 25;
       background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 10px 14px;
@@ -80,6 +84,18 @@
     .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 13px; }
     .banner-closed { background: rgba(239,68,68,.18); border: 1px solid rgba(239,68,68,.5); color: #fecaca; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
+    .toast-wrap {
+      position: fixed; right: 16px; bottom: 82px; z-index: 60;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    .toast {
+      background: #142238; border: 1px solid var(--accent); color: var(--text);
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,.45);
+    }
+    .toast.err { border-color: var(--danger); color: #fecaca; }
+    .toast.ok { border-color: var(--ok); color: #bbf7d0; }
+    .confirm-armed { outline: 2px solid var(--danger); background: rgba(239,68,68,.35) !important; color: #fff !important; }
     @media (max-width: 820px) {
       .form-grid { grid-template-columns: 1fr 1fr; }
       .stats { grid-template-columns: 1fr; }
@@ -112,7 +128,7 @@
     <section id="viewKitchen" class="hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h2 style="margin:0; font-size:18px;">实时订单列表</h2>
-        <button class="btn-danger" onclick="clearDoneOrders()">清理已完成</button>
+        <button id="clearDoneBtn" class="btn-danger" onclick="clearDoneOrders()">清理已完成</button>
       </div>
       <div id="orderList" class="order-list"></div>
     </section>
@@ -133,7 +149,7 @@
         <div class="stat"><div class="muted">已完成营收</div><div id="statRevenue" class="v">RM 0.00</div></div>
       </div>
 
-      <!-- 菜品销量统计 (点击菜品名弹窗看规格明细) -->
+      <!-- 菜品销量统计 -->
       <div class="card" style="margin-bottom:14px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
           <div style="font-weight:700;">菜品销量统计（点击菜品名查看规格明细）</div>
@@ -177,8 +193,8 @@
       <div class="card">
         <div style="font-weight:700; margin-bottom:10px;">数据维护</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button class="btn-warn" onclick="resetDefaultMenu()">重置示例菜单</button>
-          <button class="btn-danger" onclick="clearAllOrders()">清空全部订单</button>
+          <button id="resetMenuBtn" class="btn-warn" onclick="resetDefaultMenu()">重置示例菜单</button>
+          <button id="clearAllOrdersBtn" class="btn-danger" onclick="clearAllOrders()">清空全部订单</button>
         </div>
       </div>
     </section>
@@ -273,12 +289,15 @@
       <h2 style="margin:0 0 10px;">Admin 登录</h2>
       <div class="muted" style="margin-bottom:10px;">请输入管理密码进入控制台</div>
       <input id="adminPwd" type="password" placeholder="输入密码" onkeydown="if(event.key==='Enter')verifyAdmin()" />
+      <div id="adminPwdErr" class="muted hidden" style="color:#fca5a5; margin-bottom:8px;">密码错误</div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button onclick="closeModal('adminModal')">取消</button>
         <button class="btn-accent" onclick="verifyAdmin()">登录</button>
       </div>
     </div>
   </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
 
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -294,9 +313,11 @@
     const settingsRef = db.ref("ordering_system/settings");
 
     let menuMap = {}, ordersMap = {}, cart = {}, currentCat = "全部", isStoreOpen = true;
-    let salesScope = "all"; // 'all' | 'done'
+    let salesScope = "all";
     let salesAggMap = {};
     let pendingDishId = null, selectedOpt = "", editingDishId = null;
+    const expandedDishCards = new Set();
+    const armedActions = new Map();
 
     const DEFAULT_MENU = {
       m1: { name: "招牌椰浆饭", category: "主食", price: 12.00, options: "加蛋,加鸡腿,原味", note: "含参巴酱" },
@@ -306,15 +327,48 @@
       m5: { name: "拉茶 (Teh Tarik)", category: "饮料", price: 4.50, options: "热,冰,少甜", note: "" }
     };
 
+    function showToast(msg, type = "") {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = "toast " + type;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function confirmOnce(key, btn, label, fn) {
+      if (armedActions.get(key)) {
+        clearTimeout(armedActions.get(key).timer);
+        armedActions.delete(key);
+        if (btn) btn.classList.remove("confirm-armed");
+        fn();
+        return;
+      }
+      if (btn) {
+        btn.classList.add("confirm-armed");
+        const prevText = btn.textContent;
+        btn.textContent = label;
+        const timer = setTimeout(() => {
+          armedActions.delete(key);
+          btn.classList.remove("confirm-armed");
+          btn.textContent = prevText;
+        }, 3000);
+        armedActions.set(key, { timer, prevText });
+      }
+      showToast("再点一次确认执行", "warn");
+    }
+
     function parseOptions(str) {
       if (!str) return [];
       return String(str).split(/[,，]/).map(s => s.trim()).filter(Boolean);
     }
     function cartKey(id, opt) { return id + "||" + (opt || ""); }
     function isAdminAuthed() { return sessionStorage.getItem("admin_ok") === "1"; }
+
     function openAdminGate() {
       if (isAdminAuthed()) return switchTab("admin");
       document.getElementById("adminPwd").value = "";
+      document.getElementById("adminPwdErr").classList.add("hidden");
       document.getElementById("adminModal").classList.add("show");
       document.getElementById("adminPwd").focus();
     }
@@ -323,9 +377,16 @@
         sessionStorage.setItem("admin_ok", "1");
         closeModal("adminModal");
         switchTab("admin");
-      } else alert("密码错误");
+        showToast("已进入 Admin 控制台", "ok");
+      } else {
+        document.getElementById("adminPwdErr").classList.remove("hidden");
+      }
     }
-    function logoutAdmin() { sessionStorage.removeItem("admin_ok"); switchTab("customer"); }
+    function logoutAdmin() {
+      sessionStorage.removeItem("admin_ok");
+      switchTab("customer");
+      showToast("已退出 Admin");
+    }
     function closeModal(id) { document.getElementById(id).classList.remove("show"); }
 
     db.ref(".info/connected").on("value", (snap) => {
@@ -373,12 +434,26 @@
       document.getElementById("tabAdmin").classList.toggle("active", tab === "admin");
     }
 
-    function getDishTotalInCart(dishId) {
-      let sum = 0;
-      for (const [k, q] of Object.entries(cart)) {
-        if (k.startsWith(dishId + "||")) sum += q;
+    function getDishCartEntries(dishId) {
+      const list = [];
+      for (const [k, qty] of Object.entries(cart)) {
+        const idx = k.indexOf("||");
+        const id = k.slice(0, idx);
+        if (id === dishId && qty > 0) {
+          list.push({ option: k.slice(idx + 2), qty });
+        }
       }
-      return sum;
+      return list;
+    }
+
+    function getDishTotalInCart(dishId) {
+      return getDishCartEntries(dishId).reduce((s, x) => s + x.qty, 0);
+    }
+
+    function toggleDishCardExpand(dishId) {
+      if (expandedDishCards.has(dishId)) expandedDishCards.delete(dishId);
+      else expandedDishCards.add(dishId);
+      renderMenu();
     }
 
     function renderMenu() {
@@ -390,7 +465,48 @@
       const filtered = currentCat === "全部" ? items : items.filter(i => i.category === currentCat);
       document.getElementById("menuGrid").innerHTML = filtered.map(item => {
         const opts = parseOptions(item.options);
-        const q = getDishTotalInCart(item.id);
+        const entries = getDishCartEntries(item.id);
+        const q = entries.reduce((s, x) => s + x.qty, 0);
+        const activeFocus = document.activeElement;
+        const focusedKey = activeFocus?.dataset?.cartKey;
+
+        let ctrlHtml = "";
+        if (!opts.length) {
+          if (q > 0) {
+            ctrlHtml = `
+              <div class="qty-ctrl">
+                <button onclick="chgCart('${item.id}','',-1)">-</button>
+                <input class="qty-input" type="number" min="0" value="${q}" data-cart-key="${esc(cartKey(item.id,''))}" onchange="setCartQty('${item.id}','',this.value)" />
+                <button class="btn-accent" onclick="chgCart('${item.id}','',1)">+</button>
+              </div>`;
+          } else {
+            ctrlHtml = `<div class="qty-ctrl"><button class="btn-accent" onclick="chgCart('${item.id}','',1)">+</button></div>`;
+          }
+        } else {
+          const isExp = expandedDishCards.has(item.id) || entries.length > 0;
+          ctrlHtml = `
+            <div class="qty-ctrl">
+              ${q > 0 ? `<button class="btn-sm" onclick="toggleDishCardExpand('${item.id}')">${isExp ? '收起' : '已选 ' + q}</button>` : ""}
+              <button class="btn-accent" onclick="onAddClick('${item.id}')">+</button>
+            </div>`;
+        }
+
+        let subRows = "";
+        if (opts.length && (expandedDishCards.has(item.id) || entries.length > 0) && entries.length) {
+          subRows = `<div style="border-top:1px solid var(--line); padding-top:8px; display:grid; gap:6px;">` + entries.map(e => {
+            const k = cartKey(item.id, e.option);
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+                <span class="muted">${esc(e.option || "默认")}</span>
+                <div class="qty-ctrl">
+                  <button onclick="chgCart('${item.id}','${esc(e.option)}',-1)">-</button>
+                  <input class="qty-input" type="number" min="0" value="${e.qty}" data-cart-key="${esc(k)}" onchange="setCartQty('${item.id}','${esc(e.option)}',this.value)" />
+                  <button class="btn-accent" onclick="chgCart('${item.id}','${esc(e.option)}',1)">+</button>
+                </div>
+              </div>`;
+          }).join("") + `</div>`;
+        }
+
         return `
           <div class="card">
             <div>
@@ -399,15 +515,18 @@
               ${item.note ? `<div class="dish-note">${esc(item.note)}</div>` : ""}
               ${opts.length ? `<div class="dish-opts">规格: ${esc(opts.join(" / "))}</div>` : ""}
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
               <div class="dish-price">RM ${Number(item.price || 0).toFixed(2)}</div>
-              <div class="qty-ctrl">
-                ${q > 0 && !opts.length ? `<button onclick="chgCart('${item.id}','',-1)">-</button><span>${q}</span>` : (q > 0 ? `<span class="muted">已选${q}</span>` : "")}
-                <button class="btn-accent" onclick="onAddClick('${item.id}')">+</button>
-              </div>
+              ${ctrlHtml}
             </div>
+            ${subRows}
           </div>`;
       }).join("");
+
+      if (focusedKey) {
+        const target = document.querySelector(`input.qty-input[data-cart-key="${CSS.escape(focusedKey)}"]`);
+        if (target && document.activeElement !== target) target.focus();
+      }
     }
 
     function setCat(c) { currentCat = c; renderMenu(); }
@@ -438,8 +557,21 @@
     }
 
     function confirmOptAdd() {
-      if (pendingDishId) chgCart(pendingDishId, selectedOpt, 1);
+      if (pendingDishId) {
+        expandedDishCards.add(pendingDishId);
+        chgCart(pendingDishId, selectedOpt, 1);
+      }
       closeModal("optModal");
+    }
+
+    function setCartQty(id, opt, rawVal) {
+      const n = Math.floor(parseFloat(rawVal));
+      const k = cartKey(id, opt);
+      if (!Number.isFinite(n) || n <= 0) delete cart[k];
+      else cart[k] = n;
+      renderMenu();
+      renderCartSummary();
+      if (document.getElementById("checkoutModal").classList.contains("show")) openCheckout();
     }
 
     function chgCart(id, opt, delta) {
@@ -473,32 +605,38 @@
     }
 
     function openCheckout() {
-      if (!isStoreOpen) return alert("当前暂停营业");
+      if (!isStoreOpen) return showToast("当前暂停营业", "err");
       const { count, total, list } = getCartInfo();
-      if (!count) { closeModal("checkoutModal"); return alert("请先选择菜品"); }
-      document.getElementById("cartItemsList").innerHTML = list.map(i => `
-        <div class="cart-item">
-          <span>${esc(i.name)}${i.option ? ` <span class="muted">[${esc(i.option)}]</span>` : ""}</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span>RM ${(i.price * i.qty).toFixed(2)}</span>
-            <button class="btn-sm" onclick="chgCart('${i.id}','${esc(i.option)}',-1)">-</button>
-            <span>${i.qty}</span>
-            <button class="btn-sm" onclick="chgCart('${i.id}','${esc(i.option)}',1)">+</button>
-          </div>
-        </div>`).join("");
+      if (!count) { closeModal("checkoutModal"); return showToast("请先选择菜品", "err"); }
+      document.getElementById("cartItemsList").innerHTML = list.map(i => {
+        const k = cartKey(i.id, i.option);
+        return `
+          <div class="cart-item">
+            <span>${esc(i.name)}${i.option ? ` <span class="muted">[${esc(i.option)}]</span>` : ""}</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span>RM ${(i.price * i.qty).toFixed(2)}</span>
+              <button class="btn-sm" onclick="chgCart('${i.id}','${esc(i.option)}',-1)">-</button>
+              <input class="qty-input" type="number" min="0" value="${i.qty}" data-cart-key="${esc(k)}" onchange="setCartQty('${i.id}','${esc(i.option)}',this.value)" />
+              <button class="btn-sm btn-accent" onclick="chgCart('${i.id}','${esc(i.option)}',1)">+</button>
+            </div>
+          </div>`;
+      }).join("");
       document.getElementById("modalTotal").textContent = total.toFixed(2);
       document.getElementById("checkoutModal").classList.add("show");
     }
 
     async function submitOrder() {
-      if (!isStoreOpen) return alert("当前暂停营业");
+      if (!isStoreOpen) return showToast("当前暂停营业", "err");
       const { list, total } = getCartInfo();
       if (!list.length) return;
       const orderNo = "OD" + String(Date.now()).slice(-6);
       await ordersRef.push({ orderNo, items: list, total, status: "pending", createdAt: Date.now() });
       cart = {};
-      closeModal("checkoutModal"); renderMenu(); renderCartSummary();
-      alert(`下单成功！单号：${orderNo}`);
+      expandedDishCards.clear();
+      closeModal("checkoutModal");
+      renderMenu();
+      renderCartSummary();
+      showToast(`下单成功 · 单号 ${orderNo}`, "ok");
     }
 
     function renderOrders() {
@@ -523,7 +661,7 @@
             <div style="display:flex; gap:8px; margin-top:10px;">
               <button class="btn-warn" onclick="setOrderStatus('${o.id}','cooking')">制作中</button>
               <button class="btn-ok" onclick="setOrderStatus('${o.id}','done')">已完成</button>
-              <button class="btn-danger" onclick="deleteOrder('${o.id}')">删除</button>
+              <button class="btn-danger" onclick="deleteOrder('${o.id}', this)">删除</button>
             </div>
           </div>`;
       }).join("");
@@ -610,17 +748,44 @@
         </tr>`;
     }
 
-    async function setOrderStatus(id, status) { await ordersRef.child(id).update({ status }); }
-    async function deleteOrder(id) { if (confirm("确定删除该订单？")) await ordersRef.child(id).remove(); }
-    async function clearDoneOrders() {
-      const ids = Object.entries(ordersMap).filter(([,v]) => v.status === "done").map(([id]) => id);
-      if (!ids.length) return alert("没有已完成订单");
-      if (!confirm(`清理 ${ids.length} 条已完成订单？`)) return;
-      const u = {}; ids.forEach(id => u[id] = null); await ordersRef.update(u);
+    async function setOrderStatus(id, status) {
+      await ordersRef.child(id).update({ status });
+      showToast("订单状态已更新", "ok");
     }
-    async function clearAllOrders() { if (confirm("确定清空全部订单？")) await ordersRef.remove(); }
-    async function toggleStore() { await settingsRef.update({ isOpen: !isStoreOpen }); }
-    async function resetDefaultMenu() { if (confirm("重置为默认示例菜单？")) await menuRef.set(DEFAULT_MENU); }
+    function deleteOrder(id, btn) {
+      confirmOnce("del-order-" + id, btn, "确认删除", async () => {
+        await ordersRef.child(id).remove();
+        showToast("订单已删除", "ok");
+      });
+    }
+    function clearDoneOrders() {
+      const ids = Object.entries(ordersMap).filter(([,v]) => v.status === "done").map(([id]) => id);
+      if (!ids.length) return showToast("没有已完成订单");
+      const btn = document.getElementById("clearDoneBtn");
+      confirmOnce("clear-done", btn, `确认清理(${ids.length})`, async () => {
+        const u = {}; ids.forEach(id => u[id] = null);
+        await ordersRef.update(u);
+        showToast(`已清理 ${ids.length} 条已完成订单`, "ok");
+      });
+    }
+    function clearAllOrders() {
+      const btn = document.getElementById("clearAllOrdersBtn");
+      confirmOnce("clear-all", btn, "确认清空全部", async () => {
+        await ordersRef.remove();
+        showToast("已清空全部订单", "ok");
+      });
+    }
+    async function toggleStore() {
+      await settingsRef.update({ isOpen: !isStoreOpen });
+      showToast(isStoreOpen ? "已暂停营业" : "已恢复营业", "ok");
+    }
+    function resetDefaultMenu() {
+      const btn = document.getElementById("resetMenuBtn");
+      confirmOnce("reset-menu", btn, "确认重置", async () => {
+        await menuRef.set(DEFAULT_MENU);
+        showToast("已重置示例菜单", "ok");
+      });
+    }
 
     function renderAdminMenu() {
       const entries = Object.entries(menuMap).map(([id, v]) => ({ id, ...v }));
@@ -638,7 +803,7 @@
             </div>
             <div style="display:flex; gap:8px;">
               <button class="btn-sm" onclick="openEditDish('${i.id}')">编辑</button>
-              <button class="btn-danger btn-sm" onclick="deleteDish('${i.id}')">删除</button>
+              <button class="btn-danger btn-sm" onclick="deleteDish('${i.id}', this)">删除</button>
             </div>
           </div>`;
       }).join("");
@@ -663,10 +828,11 @@
       const price = parseFloat(document.getElementById("editDishPrice").value);
       const options = document.getElementById("editDishOptions").value.trim();
       const note = document.getElementById("editDishNote").value.trim();
-      if (!name || !Number.isFinite(price) || price < 0) return alert("请填写有效的菜品名称和价格");
+      if (!name || !Number.isFinite(price) || price < 0) return showToast("请填写有效的菜品名称和价格", "err");
       await menuRef.child(editingDishId).update({ name, category, price, options, note });
       editingDishId = null;
       closeModal("editDishModal");
+      showToast("菜品已保存", "ok");
     }
 
     document.getElementById("addDishForm").addEventListener("submit", async (e) => {
@@ -682,9 +848,15 @@
       document.getElementById("dishPrice").value = "";
       document.getElementById("dishOptions").value = "";
       document.getElementById("dishNote").value = "";
+      showToast("已添加菜品", "ok");
     });
 
-    async function deleteDish(id) { if (confirm("确定删除此菜品？")) await menuRef.child(id).remove(); }
+    function deleteDish(id, btn) {
+      confirmOnce("del-dish-" + id, btn, "确认删除", async () => {
+        await menuRef.child(id).remove();
+        showToast("菜品已删除", "ok");
+      });
+    }
   </script>
 </body>
 </html>
