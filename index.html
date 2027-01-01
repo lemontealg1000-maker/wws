@@ -727,16 +727,22 @@
       if (!data) return;
       document.getElementById("salesDetailTitle").textContent = `${data.name} · 规格明细`;
       document.getElementById("salesDetailSummary").textContent =
-        `口径：${salesScope === "done" ? "仅已完成订单" : "全部订单"} · 总计 ${formatQty(data.qty)} 份 · RM ${data.amount.toFixed(2)}`;
+        `口径：${salesScope === "done" ? "仅已完成订单" : "全部订单"} · 净计 ${formatQty(data.qty)} 份 · RM ${data.amount.toFixed(2)}`;
 
+      const absSum = Object.values(data.options).reduce((s, o) => s + Math.abs(o.qty), 0);
       const optRows = Object.values(data.options).sort((a, b) => b.qty - a.qty);
       document.getElementById("salesDetailBody").innerHTML = optRows.map(o => {
-        const pct = data.qty ? ((o.qty / data.qty) * 100).toFixed(0) : "-";
+        let pctText = "-";
+        if (o.qty < 0) {
+          pctText = `扣减 ${formatQty(Math.abs(o.qty))}`;
+        } else if (absSum > 0) {
+          pctText = `${((o.qty / absSum) * 100).toFixed(0)}%`;
+        }
         return `
           <tr>
             <td>${esc(o.option)}</td>
             <td class="${o.qty < 0 ? 'neg' : ''}" style="font-weight:700;">${formatQty(o.qty)} 份</td>
-            <td class="muted">${pct === "-" ? "-" : pct + "%"}</td>
+            <td class="${o.qty < 0 ? 'neg' : 'muted'}">${pctText}</td>
             <td class="${o.amount < 0 ? 'neg' : ''}">RM ${o.amount.toFixed(2)}</td>
           </tr>`;
       }).join("");
