@@ -3,100 +3,169 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>实时点餐系统 · Admin</title>
+  <title>实时补货系统 · Admin</title>
   <style>
     :root {
-      --bg: #0b1220; --panel: #121c2e; --card: #162338; --line: #24344d;
-      --text: #e6eef8; --muted: #8fa3bf; --accent: #0cd8eb;
-      --ok: #22c55e; --warn: #f59e0b; --danger: #ef4444;
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --card: #ffffff;
+      --soft: #f8fafc;
+      --line: #dbe3ee;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0284c7;
+      --accent-ink: #ffffff;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 90px; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 96px;
+    }
     .topbar {
-      position: sticky; top: 0; z-index: 20; background: rgba(11,18,32,.92); backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--line); padding: 12px 16px;
-      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 16px;
+      display: flex; flex-wrap: wrap; gap: 10px;
+      justify-content: space-between; align-items: center;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
-    .dot.ok { background: var(--ok); } .dot.err { background: var(--danger); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--danger); }
     .nav-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     button {
-      border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text);
-      padding: 8px 12px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      border-radius: 8px; border: 1px solid var(--line);
+      background: var(--panel); color: var(--text);
+      padding: 8px 12px; font-size: 14px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: .15s ease;
     }
-    button.active, .btn-accent { background: var(--accent); color: #05131a; border-color: var(--accent); }
-    .btn-ok { background: rgba(34,197,94,.18); color: #86efac; border-color: rgba(34,197,94,.4); }
-    .btn-warn { background: rgba(245,158,11,.18); color: #fcd34d; border-color: rgba(245,158,11,.4); }
-    .btn-danger { background: rgba(239,68,68,.15); color: #fca5a5; border-color: rgba(239,68,68,.4); }
+    button:hover { background: #f1f5f9; }
+    button.active, .btn-accent {
+      background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+    }
+    button.active:hover, .btn-accent:hover { background: #0369a1; }
+    .btn-ok { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    .btn-warn { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
     .btn-sm { padding: 5px 9px; font-size: 12px; }
-    .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; margin-left: 4px; }
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 16px; }
+    .badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+      background: var(--danger); color: #fff; font-size: 11px; margin-left: 4px;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
     .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 12px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
-    .dish-cat { font-size: 11px; color: var(--accent); background: rgba(12,216,235,.12); padding: 2px 8px; border-radius: 999px; align-self: flex-start; }
-    .dish-name { font-size: 16px; font-weight: 700; }
-    .dish-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .dish-opts { font-size: 11px; color: #fcd34d; margin-top: 4px; }
-    .dish-price { font-size: 18px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .item-cat {
+      font-size: 11px; font-weight: 700; color: var(--accent);
+      background: #e0f2fe; padding: 2px 8px; border-radius: 999px; align-self: flex-start;
+    }
+    .item-name { font-size: 16px; font-weight: 700; }
+    .item-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .item-opts { font-size: 11px; color: #b45309; margin-top: 4px; }
+    .item-price { font-size: 18px; font-weight: 700; color: var(--accent); white-space: nowrap; }
     .qty-ctrl { display: flex; align-items: center; gap: 6px; justify-content: flex-end; flex-shrink: 0; }
     .qty-ctrl button { width: 30px; height: 30px; padding: 0; font-size: 17px; line-height: 1; }
     .qty-input {
-      width: 72px; margin: 0; padding: 4px 6px; text-align: center; font-size: 14px; font-weight: 700;
-      border-radius: 6px; border: 1px solid var(--line); background: #0d1626; color: var(--text);
+      width: 74px; margin: 0; padding: 4px 6px; text-align: center;
+      font-size: 14px; font-weight: 700; border-radius: 6px;
+      border: 1px solid var(--line); background: var(--soft); color: var(--text);
     }
-    .cart-bar {
-      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: min(94%, 720px); z-index: 25;
-      background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 10px 14px;
-      display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    .draft-bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      width: min(94%, 740px); z-index: 25;
+      background: var(--panel); border: 1.5px solid var(--accent); border-radius: 14px;
+      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
     }
-    .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 40; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.42);
+      z-index: 40; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
     .modal-mask.show { display: flex; }
-    .modal { width: min(100%, 480px); max-height: 85vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-    input, select { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: #0d1626; color: var(--text); padding: 9px 11px; font-size: 14px; margin-bottom: 10px; }
+    .modal {
+      width: min(100%, 490px); max-height: 85vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+    }
+    input, select {
+      width: 100%; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--soft); color: var(--text); padding: 9px 11px; font-size: 14px; margin-bottom: 10px;
+    }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .cart-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .draft-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+    }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-    .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .stat {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
     .stat .v { font-size: 20px; font-weight: 700; color: var(--accent); margin-top: 4px; }
-    .order-list { display: grid; gap: 12px; }
-    .order-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-    .order-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .record-list { display: grid; gap: 12px; }
+    .record-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .record-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .status-tag { font-size: 12px; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
-    .st-pending { background: rgba(245,158,11,.2); color: #fcd34d; }
-    .st-cooking { background: rgba(12,216,235,.2); color: var(--accent); }
-    .st-done { background: rgba(34,197,94,.2); color: #86efac; }
-    .form-grid { display: grid; grid-template-columns: 1.3fr 0.9fr 0.8fr 1.4fr 1.4fr auto; gap: 8px; margin-bottom: 12px; align-items: start; }
-    .admin-dish-row {
+    .st-pending { background: #fef3c7; color: #b45309; }
+    .st-shipping { background: #e0f2fe; color: #0369a1; }
+    .st-done { background: #dcfce7; color: #15803d; }
+    .form-grid {
+      display: grid; grid-template-columns: 1.3fr 0.9fr 0.8fr 1.4fr 1.4fr auto;
+      gap: 8px; margin-bottom: 12px; align-items: start;
+    }
+    .admin-item-row {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
       padding: 10px 4px; border-bottom: 1px solid var(--line);
     }
-    .admin-dish-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .admin-item-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .opt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
-    .opt-chip { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: #0d1626; cursor: pointer; font-size: 14px; }
-    .opt-chip.selected { background: var(--accent); color: #05131a; border-color: var(--accent); font-weight: 700; }
+    .opt-chip {
+      padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--soft); color: var(--text); cursor: pointer; font-size: 14px;
+    }
+    .opt-chip.selected {
+      background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
-    th { color: var(--muted); font-weight: 600; font-size: 13px; }
-    .dish-link { cursor: pointer; color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-    .dish-link:hover { opacity: 0.85; }
-    .neg { color: #f87171; }
+    th { color: var(--muted); font-weight: 600; font-size: 13px; background: var(--soft); }
+    .item-link { cursor: pointer; color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .neg { color: var(--danger); }
     .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 13px; }
-    .banner-closed { background: rgba(239,68,68,.18); border: 1px solid rgba(239,68,68,.5); color: #fecaca; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
+    .banner-closed {
+      background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+      padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-weight: 600;
+    }
     .toast-wrap {
       position: fixed; right: 16px; bottom: 82px; z-index: 60;
       display: flex; flex-direction: column; gap: 8px; pointer-events: none;
     }
     .toast {
-      background: #142238; border: 1px solid var(--accent); color: var(--text);
+      background: var(--panel); border: 1.5px solid var(--accent); color: var(--text);
       padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0,0,0,.45);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
     }
-    .toast.err { border-color: var(--danger); color: #fecaca; }
-    .toast.ok { border-color: var(--ok); color: #bbf7d0; }
-    .confirm-armed { outline: 2px solid var(--danger); background: rgba(239,68,68,.35) !important; color: #fff !important; }
+    .toast.err { border-color: var(--danger); color: #b91c1c; background: #fef2f2; }
+    .toast.ok { border-color: var(--ok); color: #15803d; background: #f0fdf4; }
+    .confirm-armed { outline: 2px solid var(--danger); background: var(--danger) !important; color: #fff !important; }
     @media (max-width: 820px) {
       .form-grid { grid-template-columns: 1fr 1fr; }
       .stats { grid-template-columns: 1fr; }
@@ -107,31 +176,31 @@
   <header class="topbar">
     <div class="brand">
       <span id="connDot" class="dot"></span>
-      <span>点餐系统</span>
+      <span>补货系统</span>
       <span id="connText" class="muted">连接中...</span>
     </div>
     <div class="nav-btns">
-      <button id="tabCustomer" class="active" onclick="switchTab('customer')">顾客点餐</button>
-      <button id="tabKitchen" onclick="switchTab('kitchen')">后厨接单<span id="pendingBadge" class="badge hidden">0</span></button>
+      <button id="tabStore" class="active" onclick="switchTab('store')">门店补货</button>
+      <button id="tabWarehouse" onclick="switchTab('warehouse')">仓库备货<span id="pendingBadge" class="badge hidden">0</span></button>
       <button id="tabAdmin" onclick="openAdminGate()">Admin 管理</button>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- 顾客点餐 -->
-    <section id="viewCustomer">
-      <div id="closedBanner" class="banner-closed hidden">当前暂停营业，暂不接受新订单。</div>
+    <!-- 门店补货 -->
+    <section id="viewStore">
+      <div id="closedBanner" class="banner-closed hidden">当前暂停补货申请，请稍后再试。</div>
       <div id="catBar" class="cats"></div>
-      <div id="menuGrid" class="grid"></div>
+      <div id="catalogGrid" class="grid"></div>
     </section>
 
-    <!-- 后厨接单 -->
-    <section id="viewKitchen" class="hidden">
+    <!-- 仓库备货 -->
+    <section id="viewWarehouse" class="hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h2 style="margin:0; font-size:18px;">实时订单列表</h2>
-        <button id="clearDoneBtn" class="btn-danger" onclick="clearDoneOrders()">清理已完成</button>
+        <h2 style="margin:0; font-size:18px;">实时补货单</h2>
+        <button id="clearDoneBtn" class="btn-danger" onclick="clearDoneRecords()">清理已完成</button>
       </div>
-      <div id="orderList" class="order-list"></div>
+      <div id="recordList" class="record-list"></div>
     </section>
 
     <!-- Admin 控制台 -->
@@ -139,146 +208,147 @@
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
         <h2 style="margin:0; font-size:18px;">Admin 控制台</h2>
         <div style="display:flex; gap:8px;">
-          <button id="storeToggleBtn" onclick="toggleStore()">切换营业状态</button>
+          <button id="channelToggleBtn" onclick="toggleChannel()">切换补货通道</button>
           <button class="btn-danger" onclick="logoutAdmin()">退出 Admin</button>
         </div>
       </div>
 
       <div class="stats">
-        <div class="stat"><div class="muted">总订单数</div><div id="statOrders" class="v">0</div></div>
-        <div class="stat"><div class="muted">待处理单数</div><div id="statPending" class="v">0</div></div>
-        <div class="stat"><div class="muted">已完成营收</div><div id="statRevenue" class="v">RM 0.00</div></div>
+        <div class="stat"><div class="muted">总补货单数</div><div id="statRecords" class="v">0</div></div>
+        <div class="stat"><div class="muted">待备货单数</div><div id="statPending" class="v">0</div></div>
+        <div class="stat"><div class="muted">已完成补货金额</div><div id="statAmount" class="v">RM 0.00</div></div>
       </div>
 
-      <!-- 菜品销量统计 -->
+      <!-- 补货净量统计 -->
       <div class="card" style="margin-bottom:14px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-          <div style="font-weight:700;">菜品销量统计（点击菜品名查看规格明细）</div>
+          <div style="font-weight:700;">补货统计（支持负数冲账，点击商品名查看规格明细）</div>
           <div style="display:flex; gap:6px;">
-            <button id="salesAllBtn" class="btn-sm active" onclick="setSalesScope('all')">全部订单</button>
-            <button id="salesDoneBtn" class="btn-sm" onclick="setSalesScope('done')">仅已完成</button>
+            <button id="statsAllBtn" class="btn-sm active" onclick="setStatsScope('all')">全部单据</button>
+            <button id="statsDoneBtn" class="btn-sm" onclick="setStatsScope('done')">仅已完成</button>
           </div>
         </div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
-                <th>菜品</th>
-                <th>已出份数 (Total)</th>
+                <th>商品</th>
+                <th>净补货量 (Total)</th>
                 <th>合计金额</th>
               </tr>
             </thead>
-            <tbody id="salesStatsBody"></tbody>
+            <tbody id="statsBody"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- 菜品管理 -->
+      <!-- 商品档案管理 -->
       <div class="card" style="margin-bottom:14px;">
-        <div style="font-weight:700; margin-bottom:10px;">菜品管理（规格/选项用逗号隔开，如：大,中,小 或 辣,不辣）</div>
+        <div style="font-weight:700; margin-bottom:10px;">商品管理（分类可自由输入或联想；规格用逗号隔开，如：箱,袋,件）</div>
         <datalist id="catOptions">
-          <option value="主食"></option>
-          <option value="小吃"></option>
-          <option value="饮料"></option>
+          <option value="干货"></option>
+          <option value="调料"></option>
+          <option value="饮品原料"></option>
+          <option value="包材"></option>
         </datalist>
-        <form id="addDishForm" class="form-grid">
-          <input id="dishName" placeholder="菜品名称 *" required />
-          <input id="dishCat" list="catOptions" placeholder="分类 * (如：主食)" required />
-          <input id="dishPrice" type="number" step="0.01" min="0" placeholder="价格 *" required />
-          <input id="dishOptions" placeholder="规格/选项 (逗号隔开)" />
-          <input id="dishNote" placeholder="菜品备注 (如：微辣)" />
+        <form id="addItemForm" class="form-grid">
+          <input id="itemName" placeholder="商品名称 *" required />
+          <input id="itemCat" list="catOptions" placeholder="分类 * (如：干货)" required />
+          <input id="itemPrice" type="number" step="0.01" min="0" placeholder="单价 *" required />
+          <input id="itemOptions" placeholder="规格/单位 (逗号隔开)" />
+          <input id="itemNote" placeholder="备注 (如：常温保存)" />
           <button class="btn-accent" type="submit">添加</button>
         </form>
-        <div id="adminMenuList"></div>
+        <div id="adminCatalogList"></div>
       </div>
 
       <div class="card">
         <div style="font-weight:700; margin-bottom:10px;">数据维护</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button id="resetMenuBtn" class="btn-warn" onclick="resetDefaultMenu()">重置示例菜单</button>
-          <button id="clearAllOrdersBtn" class="btn-danger" onclick="clearAllOrders()">清空全部订单</button>
+          <button id="resetCatalogBtn" class="btn-warn" onclick="resetDefaultCatalog()">重置示例商品</button>
+          <button id="clearAllRecordsBtn" class="btn-danger" onclick="clearAllRecords()">清空全部单据</button>
         </div>
       </div>
     </section>
   </main>
 
-  <div id="cartBar" class="cart-bar">
+  <div id="draftBar" class="draft-bar">
     <div>
-      <span id="cartCount" style="font-weight:700;">0</span> 件 ·
-      <span style="color:var(--accent); font-weight:700;">RM <span id="cartTotal">0.00</span></span>
+      <span id="draftCount" style="font-weight:700;">0</span> 件 ·
+      <span style="color:var(--accent); font-weight:700;">RM <span id="draftTotal">0.00</span></span>
     </div>
-    <button class="btn-accent" onclick="openCheckout()">去下单</button>
+    <button class="btn-accent" onclick="openCheckout()">提交补货</button>
   </div>
 
   <!-- 规格选择弹窗 -->
   <div id="optModal" class="modal-mask">
     <div class="modal">
-      <h2 id="optModalTitle" style="margin:0 0 6px;">选择规格</h2>
+      <h2 id="optModalTitle" style="margin:0 0 6px;">选择规格/单位</h2>
       <div id="optModalNote" class="muted"></div>
       <div id="optChips" class="opt-chips"></div>
       <label>数量（支持负数如 -50、小数如 0.5）</label>
       <input id="optQtyInput" type="number" step="any" value="1" onkeydown="if(event.key==='Enter')confirmOptAdd()" />
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button onclick="closeModal('optModal')">取消</button>
-        <button class="btn-accent" onclick="confirmOptAdd()">加入购物车</button>
+        <button class="btn-accent" onclick="confirmOptAdd()">加入补货单</button>
       </div>
     </div>
   </div>
 
-  <!-- 菜品销量规格明细弹窗 -->
-  <div id="salesDetailModal" class="modal-mask">
+  <!-- 规格明细弹窗 -->
+  <div id="statsDetailModal" class="modal-mask">
     <div class="modal">
-      <h2 id="salesDetailTitle" style="margin:0 0 6px;">菜品明细</h2>
-      <div id="salesDetailSummary" class="muted" style="margin-bottom:12px;"></div>
+      <h2 id="statsDetailTitle" style="margin:0 0 6px;">规格明细</h2>
+      <div id="statsDetailSummary" class="muted" style="margin-bottom:12px;"></div>
       <table>
         <thead>
           <tr>
-            <th>规格/选项</th>
-            <th>份数</th>
-            <th>占比</th>
+            <th>规格/单位</th>
+            <th>数量</th>
+            <th>占比/冲账</th>
             <th>金额</th>
           </tr>
         </thead>
-        <tbody id="salesDetailBody"></tbody>
+        <tbody id="statsDetailBody"></tbody>
       </table>
       <div style="display:flex; justify-content:flex-end; margin-top:14px;">
-        <button class="btn-accent" onclick="closeModal('salesDetailModal')">关闭</button>
+        <button class="btn-accent" onclick="closeModal('statsDetailModal')">关闭</button>
       </div>
     </div>
   </div>
 
-  <!-- 编辑菜品弹窗 -->
-  <div id="editDishModal" class="modal-mask">
+  <!-- 编辑商品弹窗 -->
+  <div id="editItemModal" class="modal-mask">
     <div class="modal">
-      <h2 style="margin:0 0 12px;">编辑菜品</h2>
-      <label>菜品名称</label>
-      <input id="editDishName" placeholder="菜品名称" />
+      <h2 style="margin:0 0 12px;">编辑商品</h2>
+      <label>商品名称</label>
+      <input id="editItemName" placeholder="商品名称" />
       <label>分类</label>
-      <input id="editDishCat" list="catOptions" placeholder="如：主食、小吃、甜品" />
-      <label>价格 (RM)</label>
-      <input id="editDishPrice" type="number" step="0.01" min="0" />
-      <label>规格/选项（逗号隔开）</label>
-      <input id="editDishOptions" placeholder="如：辣,不辣" />
+      <input id="editItemCat" list="catOptions" placeholder="如：干货、调料、包材" />
+      <label>单价 (RM)</label>
+      <input id="editItemPrice" type="number" step="0.01" min="0" />
+      <label>规格/单位（逗号隔开）</label>
+      <input id="editItemOptions" placeholder="如：箱,袋,件" />
       <label>备注</label>
-      <input id="editDishNote" placeholder="如：微辣、少冰" />
+      <input id="editItemNote" placeholder="如：常温保存" />
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button onclick="closeModal('editDishModal')">取消</button>
-        <button class="btn-accent" onclick="saveEditDish()">保存</button>
+        <button onclick="closeModal('editItemModal')">取消</button>
+        <button class="btn-accent" onclick="saveEditItem()">保存</button>
       </div>
     </div>
   </div>
 
-  <!-- 结算弹窗 -->
+  <!-- 确认补货单弹窗 -->
   <div id="checkoutModal" class="modal-mask">
     <div class="modal">
-      <h2 style="margin:0 0 12px;">确认订单</h2>
-      <div id="cartItemsList" style="margin-bottom:12px;"></div>
+      <h2 style="margin:0 0 12px;">确认补货单</h2>
+      <div id="draftItemsList" style="margin-bottom:12px;"></div>
       <div style="display:flex; justify-content:space-between; font-weight:700; margin:12px 0 16px;">
         <span>合计</span><span style="color:var(--accent);">RM <span id="modalTotal">0.00</span></span>
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button onclick="closeModal('checkoutModal')">取消</button>
-        <button class="btn-accent" onclick="submitOrder()">提交订单</button>
+        <button class="btn-accent" onclick="submitRecord()">提交单据</button>
       </div>
     </div>
   </div>
@@ -289,7 +359,7 @@
       <h2 style="margin:0 0 10px;">Admin 登录</h2>
       <div class="muted" style="margin-bottom:10px;">请输入管理密码进入控制台</div>
       <input id="adminPwd" type="password" placeholder="输入密码" onkeydown="if(event.key==='Enter')verifyAdmin()" />
-      <div id="adminPwdErr" class="muted hidden" style="color:#fca5a5; margin-bottom:8px;">密码错误</div>
+      <div id="adminPwdErr" class="muted hidden" style="color:var(--danger); margin-bottom:8px;">密码错误</div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button onclick="closeModal('adminModal')">取消</button>
         <button class="btn-accent" onclick="verifyAdmin()">登录</button>
@@ -308,23 +378,23 @@
       databaseURL: "https://wws553-87594-default-rtdb.firebaseio.com"
     });
     const db = firebase.database();
-    const menuRef = db.ref("ordering_system/menu");
-    const ordersRef = db.ref("ordering_system/orders");
-    const settingsRef = db.ref("ordering_system/settings");
+    const catalogRef = db.ref("restock_system/catalog");
+    const recordsRef = db.ref("restock_system/records");
+    const settingsRef = db.ref("restock_system/settings");
 
-    let menuMap = {}, ordersMap = {}, cart = {}, currentCat = "全部", isStoreOpen = true;
-    let salesScope = "all";
-    let salesAggMap = {};
-    let pendingDishId = null, selectedOpt = "", editingDishId = null;
-    const expandedDishCards = new Set();
+    let catalogMap = {}, recordsMap = {}, draft = {}, currentCat = "全部", isChannelOpen = true;
+    let statsScope = "all";
+    let statsAggMap = {};
+    let pendingItemId = null, selectedOpt = "", editingItemId = null;
+    const expandedCards = new Set();
     const armedActions = new Map();
 
-    const DEFAULT_MENU = {
-      m1: { name: "招牌椰浆饭", category: "主食", price: 12.00, options: "加蛋,加鸡腿,原味", note: "含参巴酱" },
-      m2: { name: "干捞云吞面", category: "主食", price: 10.50, options: "大,中,小", note: "可选不辣" },
-      m3: { name: "炸鸡排", category: "小吃", price: 9.00, options: "原味,辣味,梅子粉", note: "现炸需等5分钟" },
-      m4: { name: "冰美式", category: "饮料", price: 7.50, options: "少冰,正常冰,去冰", note: "不加糖" },
-      m5: { name: "拉茶 (Teh Tarik)", category: "饮料", price: 4.50, options: "热,冰,少甜", note: "" }
+    const DEFAULT_CATALOG = {
+      p1: { name: "泰国香米", category: "干货", price: 68.00, options: "袋,包", note: "25kg/袋" },
+      p2: { name: "参巴酱原料", category: "调料", price: 32.00, options: "桶,罐", note: "冷藏保存" },
+      p3: { name: "冰鲜鸡腿", category: "干货", price: 95.00, options: "箱,件", note: "需提前备货" },
+      p4: { name: "炼奶", category: "饮品原料", price: 48.00, options: "箱,罐", note: "48罐/箱" },
+      p5: { name: "打包餐盒", category: "包材", price: 24.00, options: "提,箱", note: "100个/提" }
     };
 
     function roundQty(n) { return Math.round(n * 10000) / 10000; }
@@ -368,8 +438,8 @@
       if (!str) return [];
       return String(str).split(/[,，]/).map(s => s.trim()).filter(Boolean);
     }
-    function cartKey(id, opt) { return id + "||" + (opt || ""); }
-    function isAdminAuthed() { return sessionStorage.getItem("admin_ok") === "1"; }
+    function draftKey(id, opt) { return id + "||" + (opt || ""); }
+    function isAdminAuthed() { return sessionStorage.getItem("restock_admin_ok") === "1"; }
 
     function openAdminGate() {
       if (isAdminAuthed()) return switchTab("admin");
@@ -380,7 +450,7 @@
     }
     function verifyAdmin() {
       if (document.getElementById("adminPwd").value === ADMIN_PASS) {
-        sessionStorage.setItem("admin_ok", "1");
+        sessionStorage.setItem("restock_admin_ok", "1");
         closeModal("adminModal");
         switchTab("admin");
         showToast("已进入 Admin 控制台", "ok");
@@ -389,8 +459,8 @@
       }
     }
     function logoutAdmin() {
-      sessionStorage.removeItem("admin_ok");
-      switchTab("customer");
+      sessionStorage.removeItem("restock_admin_ok");
+      switchTab("store");
       showToast("已退出 Admin");
     }
     function closeModal(id) { document.getElementById(id).classList.remove("show"); }
@@ -403,27 +473,27 @@
 
     settingsRef.on("value", (snap) => {
       const s = snap.val() || { isOpen: true };
-      isStoreOpen = s.isOpen !== false;
-      document.getElementById("closedBanner").classList.toggle("hidden", isStoreOpen);
-      const btn = document.getElementById("storeToggleBtn");
-      btn.textContent = isStoreOpen ? "营业中（点击暂停）" : "已暂停（点击恢复营业）";
-      btn.className = isStoreOpen ? "btn-ok" : "btn-warn";
+      isChannelOpen = s.isOpen !== false;
+      document.getElementById("closedBanner").classList.toggle("hidden", isChannelOpen);
+      const btn = document.getElementById("channelToggleBtn");
+      btn.textContent = isChannelOpen ? "通道开启（点击暂停）" : "已暂停（点击恢复）";
+      btn.className = isChannelOpen ? "btn-ok" : "btn-warn";
     });
 
-    menuRef.on("value", (snap) => {
-      menuMap = snap.val() || {};
+    catalogRef.on("value", (snap) => {
+      catalogMap = snap.val() || {};
       renderCatOptions();
-      renderMenu();
-      renderAdminMenu();
-      renderCartSummary();
+      renderCatalog();
+      renderAdminCatalog();
+      renderDraftSummary();
     }, (err) => {
       document.getElementById("connText").textContent = "权限被拒: " + err.message;
-      document.getElementById("adminMenuList").innerHTML = `<div class="muted" style="color:#fca5a5;">读取菜单失败：${esc(err.message)}</div>`;
+      document.getElementById("adminCatalogList").innerHTML = `<div class="neg">读取商品失败：${esc(err.message)}</div>`;
     });
 
-    ordersRef.on("value", (snap) => {
-      ordersMap = snap.val() || {};
-      renderOrders();
+    recordsRef.on("value", (snap) => {
+      recordsMap = snap.val() || {};
+      renderRecords();
       renderAdminStats();
     });
 
@@ -432,56 +502,55 @@
     }
 
     function renderCatOptions() {
-      const base = ["主食", "小吃", "饮料"];
-      const fromMenu = Object.values(menuMap || {}).map(i => (i?.category || "").trim()).filter(Boolean);
-      const allCats = [...new Set([...base, ...fromMenu])];
+      const base = ["干货", "调料", "饮品原料", "包材"];
+      const fromCatalog = Object.values(catalogMap || {}).map(i => (i?.category || "").trim()).filter(Boolean);
+      const allCats = [...new Set([...base, ...fromCatalog])];
       const dl = document.getElementById("catOptions");
       if (dl) dl.innerHTML = allCats.map(c => `<option value="${esc(c)}"></option>`).join("");
     }
 
     function switchTab(tab) {
       if (tab === "admin" && !isAdminAuthed()) return openAdminGate();
-      document.getElementById("viewCustomer").classList.toggle("hidden", tab !== "customer");
-      document.getElementById("viewKitchen").classList.toggle("hidden", tab !== "kitchen");
+      document.getElementById("viewStore").classList.toggle("hidden", tab !== "store");
+      document.getElementById("viewWarehouse").classList.toggle("hidden", tab !== "warehouse");
       document.getElementById("viewAdmin").classList.toggle("hidden", tab !== "admin");
-      document.getElementById("cartBar").classList.toggle("hidden", tab !== "customer");
-      document.getElementById("tabCustomer").classList.toggle("active", tab === "customer");
-      document.getElementById("tabKitchen").classList.toggle("active", tab === "kitchen");
+      document.getElementById("draftBar").classList.toggle("hidden", tab !== "store");
+      document.getElementById("tabStore").classList.toggle("active", tab === "store");
+      document.getElementById("tabWarehouse").classList.toggle("active", tab === "warehouse");
       document.getElementById("tabAdmin").classList.toggle("active", tab === "admin");
     }
 
-    function getDishCartEntries(dishId) {
+    function getItemDraftEntries(itemId) {
       const list = [];
-      for (const [k, qty] of Object.entries(cart)) {
+      for (const [k, qty] of Object.entries(draft)) {
         const idx = k.indexOf("||");
         const id = k.slice(0, idx);
         const q = Number(qty);
-        if (id === dishId && Number.isFinite(q) && q !== 0) {
+        if (id === itemId && Number.isFinite(q) && q !== 0) {
           list.push({ option: k.slice(idx + 2), qty: q });
         }
       }
       return list;
     }
 
-    function toggleDishCardExpand(dishId) {
-      if (expandedDishCards.has(dishId)) expandedDishCards.delete(dishId);
-      else expandedDishCards.add(dishId);
-      renderMenu();
+    function toggleCardExpand(itemId) {
+      if (expandedCards.has(itemId)) expandedCards.delete(itemId);
+      else expandedCards.add(itemId);
+      renderCatalog();
     }
 
-    function renderMenu() {
-      const items = Object.entries(menuMap || {}).map(([id, v]) => ({ id, ...(v || {}) }));
+    function renderCatalog() {
+      const items = Object.entries(catalogMap || {}).map(([id, v]) => ({ id, ...(v || {}) }));
       const cats = ["全部", ...new Set(items.map(i => i.category || "其他"))];
       document.getElementById("catBar").innerHTML = cats.map(c =>
         `<button class="${c === currentCat ? 'active' : ''}" onclick="setCat('${esc(c)}')">${esc(c)}</button>`
       ).join("");
       const filtered = currentCat === "全部" ? items : items.filter(i => i.category === currentCat);
-      const activeFocus = document.activeElement;
-      const focusedKey = activeFocus?.dataset?.cartKey;
+      const focusedKey = document.activeElement?.dataset?.draftKey;
 
-      document.getElementById("menuGrid").innerHTML = filtered.map(item => {
+      document.getElementById("catalogGrid").innerHTML = filtered.map(item => {
         const opts = parseOptions(item.options);
-        const entries = getDishCartEntries(item.id);
+        const entries = getItemDraftEntries(item.id);
         const q = roundQty(entries.reduce((s, x) => s + x.qty, 0));
 
         let ctrlHtml = "";
@@ -489,33 +558,33 @@
           if (entries.length > 0) {
             ctrlHtml = `
               <div class="qty-ctrl">
-                <button onclick="chgCart('${item.id}','',-1)">-</button>
-                <input class="qty-input" type="number" step="any" value="${formatQty(q)}" data-cart-key="${esc(cartKey(item.id,''))}" oninput="previewCartQty('${item.id}','',this.value)" onchange="setCartQty('${item.id}','',this.value)" />
-                <button class="btn-accent" onclick="chgCart('${item.id}','',1)">+</button>
+                <button onclick="chgDraft('${item.id}','',-1)">-</button>
+                <input class="qty-input" type="number" step="any" value="${formatQty(q)}" data-draft-key="${esc(draftKey(item.id,''))}" oninput="previewDraftQty('${item.id}','',this.value)" onchange="setDraftQty('${item.id}','',this.value)" />
+                <button class="btn-accent" onclick="chgDraft('${item.id}','',1)">+</button>
               </div>`;
           } else {
-            ctrlHtml = `<div class="qty-ctrl"><button class="btn-accent" onclick="chgCart('${item.id}','',1)">+</button></div>`;
+            ctrlHtml = `<div class="qty-ctrl"><button class="btn-accent" onclick="chgDraft('${item.id}','',1)">+</button></div>`;
           }
         } else {
-          const isExp = expandedDishCards.has(item.id) || entries.length > 0;
+          const isExp = expandedCards.has(item.id) || entries.length > 0;
           ctrlHtml = `
             <div class="qty-ctrl">
-              ${entries.length > 0 ? `<button class="btn-sm" onclick="toggleDishCardExpand('${item.id}')">${isExp ? '收起' : '已选 ' + formatQty(q)}</button>` : ""}
+              ${entries.length > 0 ? `<button class="btn-sm" onclick="toggleCardExpand('${item.id}')">${isExp ? '收起' : '已选 ' + formatQty(q)}</button>` : ""}
               <button class="btn-accent" onclick="onAddClick('${item.id}')">+</button>
             </div>`;
         }
 
         let subRows = "";
-        if (opts.length && (expandedDishCards.has(item.id) || entries.length > 0) && entries.length) {
+        if (opts.length && (expandedCards.has(item.id) || entries.length > 0) && entries.length) {
           subRows = `<div style="border-top:1px solid var(--line); padding-top:8px; display:grid; gap:6px;">` + entries.map(e => {
-            const k = cartKey(item.id, e.option);
+            const k = draftKey(item.id, e.option);
             return `
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; gap:6px;">
                 <span class="muted">${esc(e.option || "默认")}</span>
                 <div class="qty-ctrl">
-                  <button onclick="chgCart('${item.id}','${esc(e.option)}',-1)">-</button>
-                  <input class="qty-input" type="number" step="any" value="${formatQty(e.qty)}" data-cart-key="${esc(k)}" oninput="previewCartQty('${item.id}','${esc(e.option)}',this.value)" onchange="setCartQty('${item.id}','${esc(e.option)}',this.value)" />
-                  <button class="btn-accent" onclick="chgCart('${item.id}','${esc(e.option)}',1)">+</button>
+                  <button onclick="chgDraft('${item.id}','${esc(e.option)}',-1)">-</button>
+                  <input class="qty-input" type="number" step="any" value="${formatQty(e.qty)}" data-draft-key="${esc(k)}" oninput="previewDraftQty('${item.id}','${esc(e.option)}',this.value)" onchange="setDraftQty('${item.id}','${esc(e.option)}',this.value)" />
+                  <button class="btn-accent" onclick="chgDraft('${item.id}','${esc(e.option)}',1)">+</button>
                 </div>
               </div>`;
           }).join("") + `</div>`;
@@ -524,13 +593,13 @@
         return `
           <div class="card">
             <div>
-              <span class="dish-cat">${esc(item.category || "其他")}</span>
-              <div class="dish-name" style="margin-top:8px;">${esc(item.name || "未命名")}</div>
-              ${item.note ? `<div class="dish-note">${esc(item.note)}</div>` : ""}
-              ${opts.length ? `<div class="dish-opts">规格: ${esc(opts.join(" / "))}</div>` : ""}
+              <span class="item-cat">${esc(item.category || "其他")}</span>
+              <div class="item-name" style="margin-top:8px;">${esc(item.name || "未命名")}</div>
+              ${item.note ? `<div class="item-note">${esc(item.note)}</div>` : ""}
+              ${opts.length ? `<div class="item-opts">规格: ${esc(opts.join(" / "))}</div>` : ""}
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <div class="dish-price">RM ${Number(item.price || 0).toFixed(2)}</div>
+              <div class="item-price">RM ${Number(item.price || 0).toFixed(2)}</div>
               ${ctrlHtml}
             </div>
             ${subRows}
@@ -538,22 +607,22 @@
       }).join("");
 
       if (focusedKey) {
-        const target = document.querySelector(`input.qty-input[data-cart-key="${CSS.escape(focusedKey)}"]`);
+        const target = document.querySelector(`input.qty-input[data-draft-key="${CSS.escape(focusedKey)}"]`);
         if (target && document.activeElement !== target) target.focus();
       }
     }
 
-    function setCat(c) { currentCat = c; renderMenu(); }
+    function setCat(c) { currentCat = c; renderCatalog(); }
 
     function onAddClick(id) {
-      const dish = menuMap[id];
-      if (!dish) return;
-      const opts = parseOptions(dish.options);
+      const item = catalogMap[id];
+      if (!item) return;
+      const opts = parseOptions(item.options);
       if (opts.length > 0) {
-        pendingDishId = id;
+        pendingItemId = id;
         selectedOpt = opts[0];
-        document.getElementById("optModalTitle").textContent = dish.name;
-        document.getElementById("optModalNote").textContent = dish.note || "请选择一个规格/选项";
+        document.getElementById("optModalTitle").textContent = item.name;
+        document.getElementById("optModalNote").textContent = item.note || "请选择一个规格/单位";
         document.getElementById("optQtyInput").value = "1";
         document.getElementById("optChips").innerHTML = opts.map(o =>
           `<div class="opt-chip ${o === selectedOpt ? 'selected' : ''}" onclick="pickOpt('${esc(o)}')">${esc(o)}</div>`
@@ -561,7 +630,7 @@
         document.getElementById("optModal").classList.add("show");
         document.getElementById("optQtyInput").focus();
       } else {
-        chgCart(id, "", 1);
+        chgDraft(id, "", 1);
       }
     }
 
@@ -575,200 +644,195 @@
     function confirmOptAdd() {
       const qty = roundQty(parseFloat(document.getElementById("optQtyInput").value));
       if (!Number.isFinite(qty) || qty === 0) return showToast("请输入非 0 的数量（如 -50、1）", "err");
-      if (pendingDishId) {
-        expandedDishCards.add(pendingDishId);
-        const k = cartKey(pendingDishId, selectedOpt);
-        const next = roundQty((cart[k] || 0) + qty);
-        if (next === 0) delete cart[k];
-        else cart[k] = next;
-        renderMenu();
-        renderCartSummary();
+      if (pendingItemId) {
+        expandedCards.add(pendingItemId);
+        const k = draftKey(pendingItemId, selectedOpt);
+        const next = roundQty((draft[k] || 0) + qty);
+        if (next === 0) delete draft[k];
+        else draft[k] = next;
+        renderCatalog();
+        renderDraftSummary();
       }
       closeModal("optModal");
     }
 
-    function previewCartQty(id, opt, rawVal) {
+    function previewDraftQty(id, opt, rawVal) {
       if (rawVal === "" || rawVal === "." || rawVal === "-") return;
       const n = parseFloat(rawVal);
       if (!Number.isFinite(n)) return;
-      const k = cartKey(id, opt);
-      if (n === 0) delete cart[k];
-      else cart[k] = roundQty(n);
-      renderCartSummary();
+      const k = draftKey(id, opt);
+      if (n === 0) delete draft[k];
+      else draft[k] = roundQty(n);
+      renderDraftSummary();
       if (document.getElementById("checkoutModal").classList.contains("show")) {
-        const { total } = getCartInfo();
+        const { total } = getDraftInfo();
         document.getElementById("modalTotal").textContent = total.toFixed(2);
       }
     }
 
-    function setCartQty(id, opt, rawVal) {
+    function setDraftQty(id, opt, rawVal) {
       const n = parseFloat(rawVal);
-      const k = cartKey(id, opt);
-      if (!Number.isFinite(n) || n === 0) delete cart[k];
-      else cart[k] = roundQty(n);
-      renderMenu();
-      renderCartSummary();
+      const k = draftKey(id, opt);
+      if (!Number.isFinite(n) || n === 0) delete draft[k];
+      else draft[k] = roundQty(n);
+      renderCatalog();
+      renderDraftSummary();
       if (document.getElementById("checkoutModal").classList.contains("show")) openCheckout();
     }
 
-    function chgCart(id, opt, delta) {
-      const k = cartKey(id, opt);
-      const next = roundQty((cart[k] || 0) + delta);
-      if (next === 0) delete cart[k]; else cart[k] = next;
-      renderMenu();
-      renderCartSummary();
+    function chgDraft(id, opt, delta) {
+      const k = draftKey(id, opt);
+      const next = roundQty((draft[k] || 0) + delta);
+      if (next === 0) delete draft[k]; else draft[k] = next;
+      renderCatalog();
+      renderDraftSummary();
       if (document.getElementById("checkoutModal").classList.contains("show")) openCheckout();
     }
 
-    function getCartInfo() {
+    function getDraftInfo() {
       let count = 0, total = 0, list = [];
-      for (const [k, qty] of Object.entries(cart)) {
+      for (const [k, qty] of Object.entries(draft)) {
         const q = Number(qty);
         if (!Number.isFinite(q) || q === 0) continue;
         const idx = k.indexOf("||");
         const id = k.slice(0, idx);
         const option = k.slice(idx + 2);
-        const dish = menuMap[id];
-        if (!dish) continue;
-        const price = Number(dish.price || 0);
+        const item = catalogMap[id];
+        if (!item) continue;
+        const price = Number(item.price || 0);
         count = roundQty(count + q);
         total += q * price;
-        list.push({ id, name: dish.name, option, price, qty: roundQty(q) });
+        list.push({ id, name: item.name, option, price, qty: roundQty(q) });
       }
       return { count, total, list };
     }
 
-    function renderCartSummary() {
-      const { count, total } = getCartInfo();
-      const countEl = document.getElementById("cartCount");
-      countEl.textContent = formatQty(count);
-      countEl.className = count < 0 ? "neg" : "";
-      document.getElementById("cartTotal").textContent = total.toFixed(2);
+    function renderDraftSummary() {
+      const { count, total } = getDraftInfo();
+      const el = document.getElementById("draftCount");
+      el.textContent = formatQty(count);
+      el.className = count < 0 ? "neg" : "";
+      document.getElementById("draftTotal").textContent = total.toFixed(2);
     }
 
     function openCheckout() {
-      if (!isStoreOpen) return showToast("当前暂停营业", "err");
-      const { total, list } = getCartInfo();
-      if (!list.length) { closeModal("checkoutModal"); return showToast("请先选择菜品", "err"); }
-      const focusedKey = document.activeElement?.dataset?.cartKey;
-      document.getElementById("cartItemsList").innerHTML = list.map(i => {
-        const k = cartKey(i.id, i.option);
+      if (!isChannelOpen) return showToast("当前暂停补货申请", "err");
+      const { total, list } = getDraftInfo();
+      if (!list.length) { closeModal("checkoutModal"); return showToast("请先选择商品", "err"); }
+      const focusedKey = document.activeElement?.dataset?.draftKey;
+      document.getElementById("draftItemsList").innerHTML = list.map(i => {
+        const k = draftKey(i.id, i.option);
         const amt = i.price * i.qty;
         return `
-          <div class="cart-item">
+          <div class="draft-item">
             <span>${esc(i.name)}${i.option ? ` <span class="muted">[${esc(i.option)}]</span>` : ""}</span>
             <div style="display:flex; align-items:center; gap:6px;">
               <span class="${amt < 0 ? 'neg' : ''}">RM ${amt.toFixed(2)}</span>
-              <button class="btn-sm" onclick="chgCart('${i.id}','${esc(i.option)}',-1)">-</button>
-              <input class="qty-input" type="number" step="any" value="${formatQty(i.qty)}" data-cart-key="${esc(k)}" oninput="previewCartQty('${i.id}','${esc(i.option)}',this.value)" onchange="setCartQty('${i.id}','${esc(i.option)}',this.value)" />
-              <button class="btn-sm btn-accent" onclick="chgCart('${i.id}','${esc(i.option)}',1)">+</button>
+              <button class="btn-sm" onclick="chgDraft('${i.id}','${esc(i.option)}',-1)">-</button>
+              <input class="qty-input" type="number" step="any" value="${formatQty(i.qty)}" data-draft-key="${esc(k)}" oninput="previewDraftQty('${i.id}','${esc(i.option)}',this.value)" onchange="setDraftQty('${i.id}','${esc(i.option)}',this.value)" />
+              <button class="btn-sm btn-accent" onclick="chgDraft('${i.id}','${esc(i.option)}',1)">+</button>
             </div>
           </div>`;
       }).join("");
       document.getElementById("modalTotal").textContent = total.toFixed(2);
       document.getElementById("checkoutModal").classList.add("show");
       if (focusedKey) {
-        const target = document.querySelector(`#checkoutModal input.qty-input[data-cart-key="${CSS.escape(focusedKey)}"]`);
+        const target = document.querySelector(`#checkoutModal input.qty-input[data-draft-key="${CSS.escape(focusedKey)}"]`);
         if (target && document.activeElement !== target) target.focus();
       }
     }
 
-    async function submitOrder() {
-      if (!isStoreOpen) return showToast("当前暂停营业", "err");
-      const { list, total } = getCartInfo();
+    async function submitRecord() {
+      if (!isChannelOpen) return showToast("当前暂停补货申请", "err");
+      const { list, total } = getDraftInfo();
       if (!list.length) return;
-      const orderNo = "OD" + String(Date.now()).slice(-6);
+      const recordNo = "RS" + String(Date.now()).slice(-6);
       try {
-        await ordersRef.push({ orderNo, items: list, total, status: "pending", createdAt: Date.now() });
-        cart = {};
-        expandedDishCards.clear();
+        await recordsRef.push({ recordNo, items: list, total, status: "pending", createdAt: Date.now() });
+        draft = {};
+        expandedCards.clear();
         closeModal("checkoutModal");
-        renderMenu();
-        renderCartSummary();
-        showToast(`下单成功 · 单号 ${orderNo}`, "ok");
+        renderCatalog();
+        renderDraftSummary();
+        showToast(`已提交 · 单号 ${recordNo}`, "ok");
       } catch (err) {
-        showToast("下单失败：" + err.message, "err");
+        showToast("提交失败：" + err.message, "err");
       }
     }
 
-    function renderOrders() {
-      const entries = Object.entries(ordersMap || {}).map(([id, v]) => ({ id, ...(v || {}) })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
-      const pendingCount = entries.filter(o => o.status === "pending").length;
+    function renderRecords() {
+      const entries = Object.entries(recordsMap || {}).map(([id, v]) => ({ id, ...(v || {}) })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
+      const pendingCount = entries.filter(r => r.status === "pending").length;
       const badge = document.getElementById("pendingBadge");
       badge.textContent = pendingCount; badge.classList.toggle("hidden", pendingCount === 0);
-      if (!entries.length) { document.getElementById("orderList").innerHTML = `<div class="card muted">暂无订单</div>`; return; }
-      const map = { pending:["待处理","st-pending"], cooking:["制作中","st-cooking"], done:["已完成","st-done"] };
-      document.getElementById("orderList").innerHTML = entries.map(o => {
-        const [t, cls] = map[o.status] || map.pending;
-        const itemsHtml = (o.items || []).map(i =>
+      if (!entries.length) { document.getElementById("recordList").innerHTML = `<div class="card muted">暂无补货单</div>`; return; }
+      const map = { pending:["待备货","st-pending"], shipping:["配送中","st-shipping"], done:["已完成","st-done"] };
+      document.getElementById("recordList").innerHTML = entries.map(r => {
+        const [t, cls] = map[r.status] || map.pending;
+        const itemsHtml = (r.items || []).map(i =>
           `${esc(i.name)}${i.option ? ` [${esc(i.option)}]` : ""} × ${formatQty(i.qty)}`
         ).join("、");
-        const tableLabel = o.tableNo ? `桌号：${esc(o.tableNo)} · ` : "";
-        const total = Number(o.total || 0);
+        const total = Number(r.total || 0);
         return `
-          <div class="order-card">
-            <div class="order-head"><div><strong>${tableLabel}${esc(o.orderNo)}</strong></div><span class="status-tag ${cls}">${t}</span></div>
+          <div class="record-card">
+            <div class="record-head"><div><strong>${esc(r.recordNo)}</strong></div><span class="status-tag ${cls}">${t}</span></div>
             <div style="margin:6px 0;">${itemsHtml}</div>
-            ${o.note ? `<div class="muted">备注：${esc(o.note)}</div>` : ""}
-            <div style="margin-top:6px; font-weight:700;" class="${total < 0 ? 'neg' : ''}">总计：RM ${total.toFixed(2)}</div>
+            <div style="margin-top:6px; font-weight:700;" class="${total < 0 ? 'neg' : ''}">合计：RM ${total.toFixed(2)}</div>
             <div style="display:flex; gap:8px; margin-top:10px;">
-              <button class="btn-warn" onclick="setOrderStatus('${o.id}','cooking')">制作中</button>
-              <button class="btn-ok" onclick="setOrderStatus('${o.id}','done')">已完成</button>
-              <button class="btn-danger" onclick="deleteOrder('${o.id}', this)">删除</button>
+              <button class="btn-warn" onclick="setRecordStatus('${r.id}','shipping')">配送中</button>
+              <button class="btn-ok" onclick="setRecordStatus('${r.id}','done')">已完成</button>
+              <button class="btn-danger" onclick="deleteRecord('${r.id}', this)">删除</button>
             </div>
           </div>`;
       }).join("");
     }
 
-    function setSalesScope(scope) {
-      salesScope = scope;
-      document.getElementById("salesAllBtn").classList.toggle("active", scope === "all");
-      document.getElementById("salesDoneBtn").classList.toggle("active", scope === "done");
+    function setStatsScope(scope) {
+      statsScope = scope;
+      document.getElementById("statsAllBtn").classList.toggle("active", scope === "all");
+      document.getElementById("statsDoneBtn").classList.toggle("active", scope === "done");
       renderAdminStats();
     }
 
-    function openSalesDetailModal(encodedName) {
+    function openStatsDetailModal(encodedName) {
       const name = decodeURIComponent(encodedName);
-      const data = salesAggMap[name];
+      const data = statsAggMap[name];
       if (!data) return;
-      document.getElementById("salesDetailTitle").textContent = `${data.name} · 规格明细`;
-      document.getElementById("salesDetailSummary").textContent =
-        `口径：${salesScope === "done" ? "仅已完成订单" : "全部订单"} · 净计 ${formatQty(data.qty)} 份 · RM ${data.amount.toFixed(2)}`;
+      document.getElementById("statsDetailTitle").textContent = `${data.name} · 规格明细`;
+      document.getElementById("statsDetailSummary").textContent =
+        `口径：${statsScope === "done" ? "仅已完成单据" : "全部单据"} · 净计 ${formatQty(data.qty)} · RM ${data.amount.toFixed(2)}`;
 
       const absSum = Object.values(data.options).reduce((s, o) => s + Math.abs(o.qty), 0);
       const optRows = Object.values(data.options).sort((a, b) => b.qty - a.qty);
-      document.getElementById("salesDetailBody").innerHTML = optRows.map(o => {
+      document.getElementById("statsDetailBody").innerHTML = optRows.map(o => {
         let pctText = "-";
-        if (o.qty < 0) {
-          pctText = `扣减 ${formatQty(Math.abs(o.qty))}`;
-        } else if (absSum > 0) {
-          pctText = `${((o.qty / absSum) * 100).toFixed(0)}%`;
-        }
+        if (o.qty < 0) pctText = `冲账 ${formatQty(Math.abs(o.qty))}`;
+        else if (absSum > 0) pctText = `${((o.qty / absSum) * 100).toFixed(0)}%`;
         return `
           <tr>
             <td>${esc(o.option)}</td>
-            <td class="${o.qty < 0 ? 'neg' : ''}" style="font-weight:700;">${formatQty(o.qty)} 份</td>
+            <td class="${o.qty < 0 ? 'neg' : ''}" style="font-weight:700;">${formatQty(o.qty)}</td>
             <td class="${o.qty < 0 ? 'neg' : 'muted'}">${pctText}</td>
             <td class="${o.amount < 0 ? 'neg' : ''}">RM ${o.amount.toFixed(2)}</td>
           </tr>`;
       }).join("");
-      document.getElementById("salesDetailModal").classList.add("show");
+      document.getElementById("statsDetailModal").classList.add("show");
     }
 
     function renderAdminStats() {
-      const list = Object.values(ordersMap || {});
-      const pending = list.filter(o => o.status === "pending").length;
-      const revenue = list.filter(o => o.status === "done").reduce((s, o) => s + Number(o.total || 0), 0);
-      document.getElementById("statOrders").textContent = list.length;
+      const list = Object.values(recordsMap || {});
+      const pending = list.filter(r => r.status === "pending").length;
+      const doneAmount = list.filter(r => r.status === "done").reduce((s, r) => s + Number(r.total || 0), 0);
+      document.getElementById("statRecords").textContent = list.length;
       document.getElementById("statPending").textContent = pending;
-      const revEl = document.getElementById("statRevenue");
-      revEl.textContent = "RM " + revenue.toFixed(2);
-      revEl.className = "v " + (revenue < 0 ? "neg" : "");
+      const amtEl = document.getElementById("statAmount");
+      amtEl.textContent = "RM " + doneAmount.toFixed(2);
+      amtEl.className = "v " + (doneAmount < 0 ? "neg" : "");
 
-      const scoped = salesScope === "done" ? list.filter(o => o.status === "done") : list;
+      const scoped = statsScope === "done" ? list.filter(r => r.status === "done") : list;
       const agg = {};
-      for (const order of scoped) {
-        for (const item of (order.items || [])) {
+      for (const rec of scoped) {
+        for (const item of (rec.items || [])) {
           const name = item.name || "未命名";
           const option = item.option ? item.option : "未选规格";
           const q = Number(item.qty || 0);
@@ -783,12 +847,12 @@
           agg[name].options[option].amount += amt;
         }
       }
-      salesAggMap = agg;
+      statsAggMap = agg;
 
       const rows = Object.values(agg).sort((a, b) => b.qty - a.qty);
-      const tbody = document.getElementById("salesStatsBody");
+      const tbody = document.getElementById("statsBody");
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="3" class="muted">暂无出餐数据</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="muted">暂无补货统计数据</td></tr>`;
         return;
       }
 
@@ -797,63 +861,63 @@
 
       tbody.innerHTML = rows.map(r => `
         <tr>
-          <td><span class="dish-link" onclick="openSalesDetailModal('${encodeURIComponent(r.name)}')">${esc(r.name)}</span></td>
-          <td class="${r.qty < 0 ? 'neg' : ''}" style="font-weight:700;">${formatQty(r.qty)} 份</td>
+          <td><span class="item-link" onclick="openStatsDetailModal('${encodeURIComponent(r.name)}')">${esc(r.name)}</span></td>
+          <td class="${r.qty < 0 ? 'neg' : ''}" style="font-weight:700;">${formatQty(r.qty)}</td>
           <td class="${r.amount < 0 ? 'neg' : ''}">RM ${r.amount.toFixed(2)}</td>
         </tr>
       `).join("") + `
         <tr style="border-top:2px solid var(--line); font-weight:700;">
           <td>合计 Total</td>
-          <td style="color:${totalQty < 0 ? 'var(--danger)' : 'var(--ok)'};">${formatQty(totalQty)} 份</td>
+          <td style="color:${totalQty < 0 ? 'var(--danger)' : 'var(--ok)'};">${formatQty(totalQty)}</td>
           <td class="${totalAmt < 0 ? 'neg' : ''}">RM ${totalAmt.toFixed(2)}</td>
         </tr>`;
     }
 
-    async function setOrderStatus(id, status) {
-      await ordersRef.child(id).update({ status });
-      showToast("订单状态已更新", "ok");
+    async function setRecordStatus(id, status) {
+      await recordsRef.child(id).update({ status });
+      showToast("状态已更新", "ok");
     }
-    function deleteOrder(id, btn) {
-      confirmOnce("del-order-" + id, btn, "确认删除", async () => {
-        await ordersRef.child(id).remove();
-        showToast("订单已删除", "ok");
+    function deleteRecord(id, btn) {
+      confirmOnce("del-rec-" + id, btn, "确认删除", async () => {
+        await recordsRef.child(id).remove();
+        showToast("补货单已删除", "ok");
       });
     }
-    function clearDoneOrders() {
-      const ids = Object.entries(ordersMap).filter(([,v]) => v.status === "done").map(([id]) => id);
-      if (!ids.length) return showToast("没有已完成订单");
+    function clearDoneRecords() {
+      const ids = Object.entries(recordsMap).filter(([,v]) => v.status === "done").map(([id]) => id);
+      if (!ids.length) return showToast("没有已完成单据");
       const btn = document.getElementById("clearDoneBtn");
       confirmOnce("clear-done", btn, `确认清理(${ids.length})`, async () => {
         const u = {}; ids.forEach(id => u[id] = null);
-        await ordersRef.update(u);
-        showToast(`已清理 ${ids.length} 条已完成订单`, "ok");
+        await recordsRef.update(u);
+        showToast(`已清理 ${ids.length} 条已完成单据`, "ok");
       });
     }
-    function clearAllOrders() {
-      const btn = document.getElementById("clearAllOrdersBtn");
+    function clearAllRecords() {
+      const btn = document.getElementById("clearAllRecordsBtn");
       confirmOnce("clear-all", btn, "确认清空全部", async () => {
-        await ordersRef.remove();
-        showToast("已清空全部订单", "ok");
+        await recordsRef.remove();
+        showToast("已清空全部单据", "ok");
       });
     }
-    async function toggleStore() {
-      await settingsRef.update({ isOpen: !isStoreOpen });
-      showToast(isStoreOpen ? "已暂停营业" : "已恢复营业", "ok");
+    async function toggleChannel() {
+      await settingsRef.update({ isOpen: !isChannelOpen });
+      showToast(isChannelOpen ? "已暂停补货通道" : "已恢复补货通道", "ok");
     }
-    function resetDefaultMenu() {
-      const btn = document.getElementById("resetMenuBtn");
-      confirmOnce("reset-menu", btn, "确认重置", async () => {
-        await menuRef.set(DEFAULT_MENU);
-        showToast("已重置示例菜单", "ok");
+    function resetDefaultCatalog() {
+      const btn = document.getElementById("resetCatalogBtn");
+      confirmOnce("reset-catalog", btn, "确认重置", async () => {
+        await catalogRef.set(DEFAULT_CATALOG);
+        showToast("已重置示例商品", "ok");
       });
     }
 
-    function renderAdminMenu() {
-      const box = document.getElementById("adminMenuList");
+    function renderAdminCatalog() {
+      const box = document.getElementById("adminCatalogList");
       try {
-        const entries = Object.entries(menuMap || {}).map(([id, v]) => ({ id, ...(v || {}) }));
+        const entries = Object.entries(catalogMap || {}).map(([id, v]) => ({ id, ...(v || {}) }));
         if (!entries.length) {
-          box.innerHTML = `<div class="muted" style="padding:8px 4px;">当前菜单为空，请先在上方添加，或点下方「重置示例菜单」。</div>`;
+          box.innerHTML = `<div class="muted" style="padding:8px 4px;">当前商品为空，请先在上方添加，或点下方「重置示例商品」。</div>`;
           return;
         }
         box.innerHTML = entries.map(i => {
@@ -865,77 +929,77 @@
             i.note ? `备注: ${i.note}` : ""
           ].filter(Boolean).join(" · ");
           return `
-            <div class="admin-dish-row">
+            <div class="admin-item-row">
               <div>
                 <div><strong>${esc(i.name || "未命名")}</strong> <span class="muted">[${esc(i.category || "其他")}]</span></div>
-                <div class="admin-dish-meta">${esc(meta)}</div>
+                <div class="admin-item-meta">${esc(meta)}</div>
               </div>
               <div style="display:flex; gap:8px;">
-                <button class="btn-sm" onclick="openEditDish('${i.id}')">编辑</button>
-                <button class="btn-danger btn-sm" onclick="deleteDish('${i.id}', this)">删除</button>
+                <button class="btn-sm" onclick="openEditItem('${i.id}')">编辑</button>
+                <button class="btn-danger btn-sm" onclick="deleteItem('${i.id}', this)">删除</button>
               </div>
             </div>`;
         }).join("");
       } catch (err) {
-        box.innerHTML = `<div class="muted" style="color:#fca5a5;">菜单渲染失败：${esc(err.message)}</div>`;
+        box.innerHTML = `<div class="neg">商品渲染失败：${esc(err.message)}</div>`;
       }
     }
 
-    function openEditDish(id) {
-      const dish = menuMap[id];
-      if (!dish) return;
-      editingDishId = id;
-      document.getElementById("editDishName").value = dish.name || "";
-      document.getElementById("editDishCat").value = dish.category || "主食";
-      document.getElementById("editDishPrice").value = Number(dish.price || 0);
-      document.getElementById("editDishOptions").value = dish.options || "";
-      document.getElementById("editDishNote").value = dish.note || "";
-      document.getElementById("editDishModal").classList.add("show");
+    function openEditItem(id) {
+      const item = catalogMap[id];
+      if (!item) return;
+      editingItemId = id;
+      document.getElementById("editItemName").value = item.name || "";
+      document.getElementById("editItemCat").value = item.category || "干货";
+      document.getElementById("editItemPrice").value = Number(item.price || 0);
+      document.getElementById("editItemOptions").value = item.options || "";
+      document.getElementById("editItemNote").value = item.note || "";
+      document.getElementById("editItemModal").classList.add("show");
     }
 
-    async function saveEditDish() {
-      if (!editingDishId) return;
-      const name = document.getElementById("editDishName").value.trim();
-      const category = document.getElementById("editDishCat").value.trim() || "其他";
-      const price = parseFloat(document.getElementById("editDishPrice").value);
-      const options = document.getElementById("editDishOptions").value.trim();
-      const note = document.getElementById("editDishNote").value.trim();
-      if (!name || !Number.isFinite(price) || price < 0) return showToast("请填写有效的菜品名称和价格", "err");
+    async function saveEditItem() {
+      if (!editingItemId) return;
+      const name = document.getElementById("editItemName").value.trim();
+      const category = document.getElementById("editItemCat").value.trim() || "其他";
+      const price = parseFloat(document.getElementById("editItemPrice").value);
+      const options = document.getElementById("editItemOptions").value.trim();
+      const note = document.getElementById("editItemNote").value.trim();
+      if (!name || !Number.isFinite(price) || price < 0) return showToast("请填写有效的商品名称和单价", "err");
       try {
-        await menuRef.child(editingDishId).update({ name, category, price, options, note });
-        editingDishId = null;
-        closeModal("editDishModal");
-        showToast("菜品已保存", "ok");
+        await catalogRef.child(editingItemId).update({ name, category, price, options, note });
+        editingItemId = null;
+        closeModal("editItemModal");
+        showToast("商品已保存", "ok");
       } catch (err) {
         showToast("保存失败：" + err.message, "err");
       }
     }
 
-    document.getElementById("addDishForm").addEventListener("submit", async (e) => {
+    document.getElementById("addItemForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = document.getElementById("dishName").value.trim();
-      const category = document.getElementById("dishCat").value.trim() || "其他";
-      const price = parseFloat(document.getElementById("dishPrice").value);
-      const options = document.getElementById("dishOptions").value.trim();
-      const note = document.getElementById("dishNote").value.trim();
+      const name = document.getElementById("itemName").value.trim();
+      const category = document.getElementById("itemCat").value.trim() || "其他";
+      const price = parseFloat(document.getElementById("itemPrice").value);
+      const options = document.getElementById("itemOptions").value.trim();
+      const note = document.getElementById("itemNote").value.trim();
       if (!name || !Number.isFinite(price)) return;
       try {
-        await menuRef.push({ name, category, price, options, note });
-        document.getElementById("dishName").value = "";
-        document.getElementById("dishCat").value = "";
-        document.getElementById("dishPrice").value = "";
-        document.getElementById("dishOptions").value = "";
-        document.getElementById("dishNote").value = "";
-        showToast("已添加菜品", "ok");
+        await catalogRef.push({ name, category, price, options, note });
+        document.getElementById("itemName").value = "";
+        document.getElementById("itemCat").value = "";
+        document.getElementById("itemPrice").value = "";
+        document.getElementById("itemOptions").value = "";
+        document.getElementById("itemNote").value = "";
+        showToast("已添加商品", "ok");
       } catch (err) {
         showToast("添加失败：" + err.message, "err");
       }
     });
 
-    function deleteDish(id, btn) {
-      confirmOnce("del-dish-" + id, btn, "确认删除", async () => {
-        await menuRef.child(id).remove();
-        showToast("菜品已删除", "ok");
+    function deleteItem(id, btn) {
+      confirmOnce("del-item-" + id, btn, "确认删除", async () => {
+        await catalogRef.child(id).remove();
+        showToast("商品已删除", "ok");
       });
     }
   </script>
