@@ -411,6 +411,7 @@
       renderCartSummary();
     }, (err) => {
       document.getElementById("connText").textContent = "权限被拒: " + err.message;
+      document.getElementById("adminMenuList").innerHTML = `<div class="muted" style="color:#fca5a5;">读取菜单失败：${esc(err.message)}</div>`;
     });
 
     ordersRef.on("value", (snap) => {
@@ -446,10 +447,6 @@
       return list;
     }
 
-    function getDishTotalInCart(dishId) {
-      return getDishCartEntries(dishId).reduce((s, x) => s + x.qty, 0);
-    }
-
     function toggleDishCardExpand(dishId) {
       if (expandedDishCards.has(dishId)) expandedDishCards.delete(dishId);
       else expandedDishCards.add(dishId);
@@ -457,18 +454,19 @@
     }
 
     function renderMenu() {
-      const items = Object.entries(menuMap).map(([id, v]) => ({ id, ...v }));
+      const items = Object.entries(menuMap || {}).map(([id, v]) => ({ id, ...(v || {}) }));
       const cats = ["全部", ...new Set(items.map(i => i.category || "其他"))];
       document.getElementById("catBar").innerHTML = cats.map(c =>
         `<button class="${c === currentCat ? 'active' : ''}" onclick="setCat('${esc(c)}')">${esc(c)}</button>`
       ).join("");
       const filtered = currentCat === "全部" ? items : items.filter(i => i.category === currentCat);
+      const activeFocus = document.activeElement;
+      const focusedKey = activeFocus?.dataset?.cartKey;
+
       document.getElementById("menuGrid").innerHTML = filtered.map(item => {
         const opts = parseOptions(item.options);
         const entries = getDishCartEntries(item.id);
         const q = entries.reduce((s, x) => s + x.qty, 0);
-        const activeFocus = document.activeElement;
-        const focusedKey = activeFocus?.dataset?.cartKey;
 
         let ctrlHtml = "";
         if (!opts.length) {
@@ -510,8 +508,8 @@
         return `
           <div class="card">
             <div>
-              <span class="dish-cat">${esc(item.category)}</span>
-              <div class="dish-name" style="margin-top:8px;">${esc(item.name)}</div>
+              <span class="dish-cat">${esc(item.category || "其他")}</span>
+              <div class="dish-name" style="margin-top:8px;">${esc(item.name || "未命名")}</div>
               ${item.note ? `<div class="dish-note">${esc(item.note)}</div>` : ""}
               ${opts.length ? `<div class="dish-opts">规格: ${esc(opts.join(" / "))}</div>` : ""}
             </div>
@@ -630,17 +628,21 @@
       const { list, total } = getCartInfo();
       if (!list.length) return;
       const orderNo = "OD" + String(Date.now()).slice(-6);
-      await ordersRef.push({ orderNo, items: list, total, status: "pending", createdAt: Date.now() });
-      cart = {};
-      expandedDishCards.clear();
-      closeModal("checkoutModal");
-      renderMenu();
-      renderCartSummary();
-      showToast(`下单成功 · 单号 ${orderNo}`, "ok");
+      try {
+        await ordersRef.push({ orderNo, items: list, total, status: "pending", createdAt: Date.now() });
+        cart = {};
+        expandedDishCards.clear();
+        closeModal("checkoutModal");
+        renderMenu();
+        renderCartSummary();
+        showToast(`下单成功 · 单号 ${orderNo}`, "ok");
+      } catch (err) {
+        showToast("下单失败：" + err.message, "err");
+      }
     }
 
     function renderOrders() {
-      const entries = Object.entries(ordersMap).map(([id, v]) => ({ id, ...v })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
+      const entries = Object.entries(ordersMap || {}).map(([id, v]) => ({ id, ...(v || {}) })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
       const pendingCount = entries.filter(o => o.status === "pending").length;
       const badge = document.getElementById("pendingBadge");
       badge.textContent = pendingCount; badge.classList.toggle("hidden", pendingCount === 0);
@@ -697,7 +699,7 @@
     }
 
     function renderAdminStats() {
-      const list = Object.values(ordersMap);
+      const list = Object.values(ordersMap || {});
       const pending = list.filter(o => o.status === "pending").length;
       const revenue = list.filter(o => o.status === "done").reduce((s, o) => s + Number(o.total || 0), 0);
       document.getElementById("statOrders").textContent = list.length;
@@ -788,25 +790,36 @@
     }
 
     function renderAdminMenu() {
-      const entries = Object.entries(menuMap).map(([id, v]) => ({ id, ...v }));
-      document.getElementById("adminMenuList").innerHTML = entries.map(i => {
-        const meta = [
-          `RM ${Number(i.price || 0).toFixed(2)}`,
-          i.options ? `规格: ${i.options}` : "无规格",
-          i.note ? `备注: ${i.note}` : ""
-        ].filter(Boolean).join(" · ");
-        return `
-          <div class="admin-dish-row">
-            <div>
-              <div><strong>${esc(i.name)}</strong> <span class="muted">[${esc(i.category)}]</span></div>
-              <div class="admin-dish-meta">${esc(meta)}</div>
-            </div>
-            <div style="display:flex; gap:8px;">
-              <button class="btn-sm" onclick="openEditDish('${i.id}')">编辑</button>
-              <button class="btn-danger btn-sm" onclick="deleteDish('${i.id}', this)">删除</button>
-            </div>
-          </div>`;
-      }).join("");
+      const box = document.getElementById("adminMenuList");
+      try {
+        const entries = Object.entries(menuMap || {}).map(([id, v]) => ({ id, ...(v || {}) }));
+        if (!entries.length) {
+          box.innerHTML = `<div class="muted" style="padding:8px 4px;">当前菜单为空，请先在上方添加，或点下方「重置示例菜单」。</div>`;
+          return;
+        }
+        box.innerHTML = entries.map(i => {
+          const priceNum = Number(i.price);
+          const priceText = Number.isFinite(priceNum) ? priceNum.toFixed(2) : "0.00";
+          const meta = [
+            `RM ${priceText}`,
+            i.options ? `规格: ${i.options}` : "无规格",
+            i.note ? `备注: ${i.note}` : ""
+          ].filter(Boolean).join(" · ");
+          return `
+            <div class="admin-dish-row">
+              <div>
+                <div><strong>${esc(i.name || "未命名")}</strong> <span class="muted">[${esc(i.category || "其他")}]</span></div>
+                <div class="admin-dish-meta">${esc(meta)}</div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-sm" onclick="openEditDish('${i.id}')">编辑</button>
+                <button class="btn-danger btn-sm" onclick="deleteDish('${i.id}', this)">删除</button>
+              </div>
+            </div>`;
+        }).join("");
+      } catch (err) {
+        box.innerHTML = `<div class="muted" style="color:#fca5a5;">菜单渲染失败：${esc(err.message)}</div>`;
+      }
     }
 
     function openEditDish(id) {
@@ -829,10 +842,14 @@
       const options = document.getElementById("editDishOptions").value.trim();
       const note = document.getElementById("editDishNote").value.trim();
       if (!name || !Number.isFinite(price) || price < 0) return showToast("请填写有效的菜品名称和价格", "err");
-      await menuRef.child(editingDishId).update({ name, category, price, options, note });
-      editingDishId = null;
-      closeModal("editDishModal");
-      showToast("菜品已保存", "ok");
+      try {
+        await menuRef.child(editingDishId).update({ name, category, price, options, note });
+        editingDishId = null;
+        closeModal("editDishModal");
+        showToast("菜品已保存", "ok");
+      } catch (err) {
+        showToast("保存失败：" + err.message, "err");
+      }
     }
 
     document.getElementById("addDishForm").addEventListener("submit", async (e) => {
@@ -843,12 +860,16 @@
       const options = document.getElementById("dishOptions").value.trim();
       const note = document.getElementById("dishNote").value.trim();
       if (!name || !Number.isFinite(price)) return;
-      await menuRef.push({ name, category, price, options, note });
-      document.getElementById("dishName").value = "";
-      document.getElementById("dishPrice").value = "";
-      document.getElementById("dishOptions").value = "";
-      document.getElementById("dishNote").value = "";
-      showToast("已添加菜品", "ok");
+      try {
+        await menuRef.push({ name, category, price, options, note });
+        document.getElementById("dishName").value = "";
+        document.getElementById("dishPrice").value = "";
+        document.getElementById("dishOptions").value = "";
+        document.getElementById("dishNote").value = "";
+        showToast("已添加菜品", "ok");
+      } catch (err) {
+        showToast("添加失败：" + err.message, "err");
+      }
     });
 
     function deleteDish(id, btn) {
