@@ -29,13 +29,16 @@
     .btn-ok { background: rgba(34,197,94,.18); color: #86efac; border-color: rgba(34,197,94,.4); }
     .btn-warn { background: rgba(245,158,11,.18); color: #fcd34d; border-color: rgba(245,158,11,.4); }
     .btn-danger { background: rgba(239,68,68,.15); color: #fca5a5; border-color: rgba(239,68,68,.4); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
     .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; margin-left: 4px; }
     .wrap { max-width: 1080px; margin: 0 auto; padding: 16px; }
     .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 12px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
     .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
     .dish-cat { font-size: 11px; color: var(--accent); background: rgba(12,216,235,.12); padding: 2px 8px; border-radius: 999px; align-self: flex-start; }
     .dish-name { font-size: 16px; font-weight: 700; }
+    .dish-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .dish-opts { font-size: 11px; color: #fcd34d; margin-top: 4px; }
     .dish-price { font-size: 18px; font-weight: 700; color: var(--accent); }
     .qty-ctrl { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
     .qty-ctrl button { width: 32px; height: 32px; padding: 0; font-size: 18px; line-height: 1; }
@@ -59,11 +62,26 @@
     .st-pending { background: rgba(245,158,11,.2); color: #fcd34d; }
     .st-cooking { background: rgba(12,216,235,.2); color: var(--accent); }
     .st-done { background: rgba(34,197,94,.2); color: #86efac; }
-    .form-row { display: grid; grid-template-columns: 1.4fr 1fr 0.8fr auto; gap: 8px; margin-bottom: 12px; }
+    .form-grid { display: grid; grid-template-columns: 1.3fr 0.9fr 0.8fr 1.4fr 1.4fr auto; gap: 8px; margin-bottom: 12px; align-items: start; }
+    .admin-dish-row {
+      display: grid; grid-template-columns: 1.4fr 0.7fr 1.4fr 1.4fr auto; gap: 8px; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--line);
+    }
+    .admin-dish-row input { margin: 0; padding: 6px 8px; font-size: 13px; }
+    .opt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .opt-chip { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: #0d1626; cursor: pointer; font-size: 14px; }
+    .opt-chip.selected { background: var(--accent); color: #05131a; border-color: var(--accent); font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 13px; }
     .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 13px; }
     .banner-closed { background: rgba(239,68,68,.18); border: 1px solid rgba(239,68,68,.5); color: #fecaca; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
-    @media (max-width: 640px) { .form-row, .stats { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) {
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .admin-dish-row { grid-template-columns: 1fr 1fr; }
+      .stats { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -81,12 +99,14 @@
   </header>
 
   <main class="wrap">
+    <!-- 顾客点餐 -->
     <section id="viewCustomer">
       <div id="closedBanner" class="banner-closed hidden">当前暂停营业，暂不接受新订单。</div>
       <div id="catBar" class="cats"></div>
       <div id="menuGrid" class="grid"></div>
     </section>
 
+    <!-- 后厨接单 -->
     <section id="viewKitchen" class="hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h2 style="margin:0; font-size:18px;">实时订单列表</h2>
@@ -95,6 +115,7 @@
       <div id="orderList" class="order-list"></div>
     </section>
 
+    <!-- Admin 控制台 -->
     <section id="viewAdmin" class="hidden">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
         <h2 style="margin:0; font-size:18px;">Admin 控制台</h2>
@@ -110,9 +131,34 @@
         <div class="stat"><div class="muted">已完成营收</div><div id="statRevenue" class="v">RM 0.00</div></div>
       </div>
 
+      <!-- 菜品销量统计 (Total 出餐份数) -->
       <div class="card" style="margin-bottom:14px;">
-        <div style="font-weight:700; margin-bottom:10px;">菜品管理</div>
-        <form id="addDishForm" class="form-row">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <div style="font-weight:700;">菜品销量统计（Total 出了多少份）</div>
+          <div style="display:flex; gap:6px;">
+            <button id="salesAllBtn" class="btn-sm active" onclick="setSalesScope('all')">全部订单</button>
+            <button id="salesDoneBtn" class="btn-sm" onclick="setSalesScope('done')">仅已完成</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>菜品</th>
+                <th>规格/选项</th>
+                <th>已出份数 (Total)</th>
+                <th>合计金额</th>
+              </tr>
+            </thead>
+            <tbody id="salesStatsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 菜品管理 -->
+      <div class="card" style="margin-bottom:14px;">
+        <div style="font-weight:700; margin-bottom:10px;">菜品管理（规格/选项用逗号隔开，如：大,中,小 或 热,冰）</div>
+        <form id="addDishForm" class="form-grid">
           <input id="dishName" placeholder="菜品名称 *" required />
           <select id="dishCat">
             <option value="主食">主食</option>
@@ -120,7 +166,9 @@
             <option value="饮料">饮料</option>
           </select>
           <input id="dishPrice" type="number" step="0.01" min="0" placeholder="价格 *" required />
-          <button class="btn-accent" type="submit" style="margin-bottom:10px;">添加</button>
+          <input id="dishOptions" placeholder="规格/选项 (逗号隔开)" />
+          <input id="dishNote" placeholder="菜品备注 (如：微辣)" />
+          <button class="btn-accent" type="submit">添加</button>
         </form>
         <div id="adminMenuList"></div>
       </div>
@@ -143,13 +191,26 @@
     <button class="btn-accent" onclick="openCheckout()">去下单</button>
   </div>
 
+  <!-- 规格选择弹窗 -->
+  <div id="optModal" class="modal-mask">
+    <div class="modal">
+      <h2 id="optModalTitle" style="margin:0 0 6px;">选择规格</h2>
+      <div id="optModalNote" class="muted"></div>
+      <div id="optChips" class="opt-chips"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button onclick="closeModal('optModal')">取消</button>
+        <button class="btn-accent" onclick="confirmOptAdd()">加入购物车</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 结算弹窗 -->
   <div id="checkoutModal" class="modal-mask">
     <div class="modal">
       <h2 style="margin:0 0 12px;">确认订单</h2>
       <div id="cartItemsList" style="margin-bottom:12px;"></div>
       <input id="tableNo" placeholder="桌号 / 取餐号 (如 12)" />
-      <input id="orderNote" placeholder="备注 (如：少冰、不要辣)" />
+      <input id="orderNote" placeholder="整单备注 (如：少冰、不要辣)" />
       <div style="display:flex; justify-content:space-between; font-weight:700; margin:10px 0 14px;">
         <span>合计</span><span style="color:var(--accent);">RM <span id="modalTotal">0.00</span></span>
       </div>
@@ -176,7 +237,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script>
-    const ADMIN_PASS = "admin123"; // 部署前请修改此密码
+    const ADMIN_PASS = "admin123"; // 部署前可自行修改
 
     firebase.initializeApp({
       databaseURL: "https://wws553-87594-default-rtdb.firebaseio.com"
@@ -187,43 +248,42 @@
     const settingsRef = db.ref("ordering_system/settings");
 
     let menuMap = {}, ordersMap = {}, cart = {}, currentCat = "全部", isStoreOpen = true;
+    let salesScope = "all"; // 'all' | 'done'
+    let pendingDishId = null, selectedOpt = "";
 
     const DEFAULT_MENU = {
-      m1: { name: "招牌椰浆饭", category: "主食", price: 12.00 },
-      m2: { name: "干捞云吞面", category: "主食", price: 10.50 },
-      m3: { name: "炸鸡排", category: "小吃", price: 9.00 },
-      m4: { name: "冰美式", category: "饮料", price: 7.50 }
+      m1: { name: "招牌椰浆饭", category: "主食", price: 12.00, options: "加蛋,加鸡腿,原味", note: "含参巴酱" },
+      m2: { name: "干捞云吞面", category: "主食", price: 10.50, options: "大,中,小", note: "可选不辣" },
+      m3: { name: "炸鸡排", category: "小吃", price: 9.00, options: "原味,辣味,梅子粉", note: "现炸需等5分钟" },
+      m4: { name: "冰美式", category: "饮料", price: 7.50, options: "少冰,正常冰,去冰", note: "不加糖" },
+      m5: { name: "拉茶 (Teh Tarik)", category: "饮料", price: 4.50, options: "热,冰,少甜", note: "" }
     };
 
-    function isAdminAuthed() {
-      return sessionStorage.getItem("admin_ok") === "1";
+    function parseOptions(str) {
+      if (!str) return [];
+      return String(str).split(/[,，]/).map(s => s.trim()).filter(Boolean);
     }
 
+    function cartKey(id, opt) {
+      return id + "||" + (opt || "");
+    }
+
+    function isAdminAuthed() { return sessionStorage.getItem("admin_ok") === "1"; }
     function openAdminGate() {
       if (isAdminAuthed()) return switchTab("admin");
       document.getElementById("adminPwd").value = "";
       document.getElementById("adminModal").classList.add("show");
       document.getElementById("adminPwd").focus();
     }
-
     function verifyAdmin() {
       if (document.getElementById("adminPwd").value === ADMIN_PASS) {
         sessionStorage.setItem("admin_ok", "1");
         closeModal("adminModal");
         switchTab("admin");
-      } else {
-        alert("密码错误");
-      }
+      } else alert("密码错误");
     }
-
-    function logoutAdmin() {
-      sessionStorage.removeItem("admin_ok");
-      switchTab("customer");
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove("show");
-    }
+    function logoutAdmin() { sessionStorage.removeItem("admin_ok"); switchTab("customer"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("show"); }
 
     db.ref(".info/connected").on("value", (snap) => {
       const ok = !!snap.val();
@@ -270,6 +330,14 @@
       document.getElementById("tabAdmin").classList.toggle("active", tab === "admin");
     }
 
+    function getDishTotalInCart(dishId) {
+      let sum = 0;
+      for (const [k, q] of Object.entries(cart)) {
+        if (k.startsWith(dishId + "||")) sum += q;
+      }
+      return sum;
+    }
+
     function renderMenu() {
       const items = Object.entries(menuMap).map(([id, v]) => ({ id, ...v }));
       const cats = ["全部", ...new Set(items.map(i => i.category || "其他"))];
@@ -278,15 +346,21 @@
       ).join("");
       const filtered = currentCat === "全部" ? items : items.filter(i => i.category === currentCat);
       document.getElementById("menuGrid").innerHTML = filtered.map(item => {
-        const q = cart[item.id] || 0;
+        const opts = parseOptions(item.options);
+        const q = getDishTotalInCart(item.id);
         return `
           <div class="card">
-            <div><span class="dish-cat">${esc(item.category)}</span><div class="dish-name" style="margin-top:8px;">${esc(item.name)}</div></div>
+            <div>
+              <span class="dish-cat">${esc(item.category)}</span>
+              <div class="dish-name" style="margin-top:8px;">${esc(item.name)}</div>
+              ${item.note ? `<div class="dish-note">${esc(item.note)}</div>` : ""}
+              ${opts.length ? `<div class="dish-opts">规格: ${esc(opts.join(" / "))}</div>` : ""}
+            </div>
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div class="dish-price">RM ${Number(item.price || 0).toFixed(2)}</div>
               <div class="qty-ctrl">
-                ${q > 0 ? `<button onclick="chgCart('${item.id}', -1)">-</button><span>${q}</span>` : ""}
-                <button class="btn-accent" onclick="chgCart('${item.id}', 1)">+</button>
+                ${q > 0 && !opts.length ? `<button onclick="chgCart('${item.id}','',-1)">-</button><span>${q}</span>` : (q > 0 ? `<span class="muted">已选${q}</span>` : "")}
+                <button class="btn-accent" onclick="onAddClick('${item.id}')">+</button>
               </div>
             </div>
           </div>`;
@@ -294,19 +368,57 @@
     }
 
     function setCat(c) { currentCat = c; renderMenu(); }
-    function chgCart(id, delta) {
-      const next = (cart[id] || 0) + delta;
-      if (next <= 0) delete cart[id]; else cart[id] = next;
-      renderMenu(); renderCartSummary();
+
+    function onAddClick(id) {
+      const dish = menuMap[id];
+      if (!dish) return;
+      const opts = parseOptions(dish.options);
+      if (opts.length > 0) {
+        pendingDishId = id;
+        selectedOpt = opts[0];
+        document.getElementById("optModalTitle").textContent = dish.name;
+        document.getElementById("optModalNote").textContent = dish.note || "请选择一个规格/选项";
+        document.getElementById("optChips").innerHTML = opts.map(o =>
+          `<div class="opt-chip ${o === selectedOpt ? 'selected' : ''}" onclick="pickOpt('${esc(o)}')">${esc(o)}</div>`
+        ).join("");
+        document.getElementById("optModal").classList.add("show");
+      } else {
+        chgCart(id, "", 1);
+      }
+    }
+
+    function pickOpt(opt) {
+      selectedOpt = opt;
+      document.querySelectorAll("#optChips .opt-chip").forEach(el => {
+        el.classList.toggle("selected", el.textContent === opt);
+      });
+    }
+
+    function confirmOptAdd() {
+      if (pendingDishId) chgCart(pendingDishId, selectedOpt, 1);
+      closeModal("optModal");
+    }
+
+    function chgCart(id, opt, delta) {
+      const k = cartKey(id, opt);
+      const next = (cart[k] || 0) + delta;
+      if (next <= 0) delete cart[k]; else cart[k] = next;
+      renderMenu();
+      renderCartSummary();
+      if (document.getElementById("checkoutModal").classList.contains("show")) openCheckout();
     }
 
     function getCartInfo() {
       let count = 0, total = 0, list = [];
-      for (const [id, qty] of Object.entries(cart)) {
-        const dish = menuMap[id]; if (!dish) continue;
+      for (const [k, qty] of Object.entries(cart)) {
+        const idx = k.indexOf("||");
+        const id = k.slice(0, idx);
+        const option = k.slice(idx + 2);
+        const dish = menuMap[id];
+        if (!dish) continue;
         const price = Number(dish.price || 0);
         count += qty; total += qty * price;
-        list.push({ id, name: dish.name, price, qty });
+        list.push({ id, name: dish.name, option, price, qty });
       }
       return { count, total, list };
     }
@@ -320,10 +432,17 @@
     function openCheckout() {
       if (!isStoreOpen) return alert("当前暂停营业");
       const { count, total, list } = getCartInfo();
-      if (!count) return alert("请先选择菜品");
-      document.getElementById("cartItemsList").innerHTML = list.map(i =>
-        `<div class="cart-item"><span>${esc(i.name)} × ${i.qty}</span><span>RM ${(i.price * i.qty).toFixed(2)}</span></div>`
-      ).join("");
+      if (!count) { closeModal("checkoutModal"); return alert("请先选择菜品"); }
+      document.getElementById("cartItemsList").innerHTML = list.map(i => `
+        <div class="cart-item">
+          <span>${esc(i.name)}${i.option ? ` <span class="muted">[${esc(i.option)}]</span>` : ""}</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span>RM ${(i.price * i.qty).toFixed(2)}</span>
+            <button class="btn-sm" onclick="chgCart('${i.id}','${esc(i.option)}',-1)">-</button>
+            <span>${i.qty}</span>
+            <button class="btn-sm" onclick="chgCart('${i.id}','${esc(i.option)}',1)">+</button>
+          </div>
+        </div>`).join("");
       document.getElementById("modalTotal").textContent = total.toFixed(2);
       document.getElementById("checkoutModal").classList.add("show");
     }
@@ -350,7 +469,9 @@
       const map = { pending:["待处理","st-pending"], cooking:["制作中","st-cooking"], done:["已完成","st-done"] };
       document.getElementById("orderList").innerHTML = entries.map(o => {
         const [t, cls] = map[o.status] || map.pending;
-        const itemsHtml = (o.items || []).map(i => `${esc(i.name)} × ${i.qty}`).join("、");
+        const itemsHtml = (o.items || []).map(i =>
+          `${esc(i.name)}${i.option ? ` [${esc(i.option)}]` : ""} × ${i.qty}`
+        ).join("、");
         return `
           <div class="order-card">
             <div class="order-head"><div><strong>桌号：${esc(o.tableNo)}</strong> · <span class="muted">${esc(o.orderNo)}</span></div><span class="status-tag ${cls}">${t}</span></div>
@@ -366,6 +487,13 @@
       }).join("");
     }
 
+    function setSalesScope(scope) {
+      salesScope = scope;
+      document.getElementById("salesAllBtn").classList.toggle("active", scope === "all");
+      document.getElementById("salesDoneBtn").classList.toggle("active", scope === "done");
+      renderAdminStats();
+    }
+
     function renderAdminStats() {
       const list = Object.values(ordersMap);
       const pending = list.filter(o => o.status === "pending").length;
@@ -373,6 +501,42 @@
       document.getElementById("statOrders").textContent = list.length;
       document.getElementById("statPending").textContent = pending;
       document.getElementById("statRevenue").textContent = "RM " + revenue.toFixed(2);
+
+      // 菜品销量汇总 (Total 出了多少份)
+      const scoped = salesScope === "done" ? list.filter(o => o.status === "done") : list;
+      const agg = {};
+      for (const order of scoped) {
+        for (const item of (order.items || [])) {
+          const name = item.name || "未命名";
+          const option = item.option || "-";
+          const key = name + "||" + option;
+          if (!agg[key]) agg[key] = { name, option, qty: 0, amount: 0 };
+          const q = Number(item.qty || 0);
+          agg[key].qty += q;
+          agg[key].amount += q * Number(item.price || 0);
+        }
+      }
+      const rows = Object.values(agg).sort((a, b) => b.qty - a.qty);
+      const tbody = document.getElementById("salesStatsBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="muted">暂无出餐数据</td></tr>`;
+        return;
+      }
+      const totalQty = rows.reduce((s, r) => s + r.qty, 0);
+      const totalAmt = rows.reduce((s, r) => s + r.amount, 0);
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${esc(r.name)}</strong></td>
+          <td class="muted">${esc(r.option)}</td>
+          <td style="color:var(--accent); font-weight:700;">${r.qty} 份</td>
+          <td>RM ${r.amount.toFixed(2)}</td>
+        </tr>
+      `).join("") + `
+        <tr style="border-top:2px solid var(--line); font-weight:700;">
+          <td colspan="2">合计 Total</td>
+          <td style="color:var(--ok);">${totalQty} 份</td>
+          <td>RM ${totalAmt.toFixed(2)}</td>
+        </tr>`;
     }
 
     async function setOrderStatus(id, status) { await ordersRef.child(id).update({ status }); }
@@ -390,18 +554,18 @@
     function renderAdminMenu() {
       const entries = Object.entries(menuMap).map(([id, v]) => ({ id, ...v }));
       document.getElementById("adminMenuList").innerHTML = entries.map(i => `
-        <div class="cart-item">
-          <span><strong>${esc(i.name)}</strong> <span class="muted">[${esc(i.category)}]</span></span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <input type="number" step="0.01" value="${Number(i.price||0)}" style="width:90px; margin:0; padding:5px 7px;" onchange="updateDishPrice('${i.id}', this.value)" />
-            <button class="btn-danger" onclick="deleteDish('${i.id}')">删除</button>
-          </div>
+        <div class="admin-dish-row">
+          <div><strong>${esc(i.name)}</strong> <span class="muted">[${esc(i.category)}]</span></div>
+          <input type="number" step="0.01" value="${Number(i.price||0)}" placeholder="价格" onchange="updateDishField('${i.id}','price',parseFloat(this.value))" />
+          <input value="${esc(i.options||'')}" placeholder="规格(逗号隔开)" onchange="updateDishField('${i.id}','options',this.value.trim())" />
+          <input value="${esc(i.note||'')}" placeholder="备注" onchange="updateDishField('${i.id}','note',this.value.trim())" />
+          <button class="btn-danger btn-sm" onclick="deleteDish('${i.id}')">删除</button>
         </div>`).join("");
     }
 
-    async function updateDishPrice(id, val) {
-      const price = parseFloat(val);
-      if (Number.isFinite(price) && price >= 0) await menuRef.child(id).update({ price });
+    async function updateDishField(id, field, val) {
+      if (field === "price" && (!Number.isFinite(val) || val < 0)) return;
+      await menuRef.child(id).update({ [field]: val });
     }
 
     document.getElementById("addDishForm").addEventListener("submit", async (e) => {
@@ -409,9 +573,14 @@
       const name = document.getElementById("dishName").value.trim();
       const category = document.getElementById("dishCat").value;
       const price = parseFloat(document.getElementById("dishPrice").value);
+      const options = document.getElementById("dishOptions").value.trim();
+      const note = document.getElementById("dishNote").value.trim();
       if (!name || !Number.isFinite(price)) return;
-      await menuRef.push({ name, category, price });
-      document.getElementById("dishName").value = ""; document.getElementById("dishPrice").value = "";
+      await menuRef.push({ name, category, price, options, note });
+      document.getElementById("dishName").value = "";
+      document.getElementById("dishPrice").value = "";
+      document.getElementById("dishOptions").value = "";
+      document.getElementById("dishNote").value = "";
     });
 
     async function deleteDish(id) { if (confirm("确定删除此菜品？")) await menuRef.child(id).remove(); }
